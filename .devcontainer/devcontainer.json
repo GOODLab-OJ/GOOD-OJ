@@ -23,7 +23,7 @@
 		"ghcr.io/devcontainers-extra/features/gh-release:1": {
 			"repo": "criyle/go-judge",
 			"binaryNames": "go-judge",
-			"assetRegex": "go-judge_.*\\.tar\\.gz"
+			"assetRegex": "^go-judge_.*_linux_(amd64|arm64)\\.tar\\.gz$"
 		},
 		"ghcr.io/devcontainers-extra/features/apt-packages:1": {
 			"packages": [
@@ -32,5 +32,5 @@
 			]
 		}
 	},
-	"postCreateCommand": "git submodule update --init && yarn install && npx hydrooj cli system set server.port 2333 && npx hydrooj cli user create root@hydro.local root rootroot 2 && npx hydrooj cli user setSuperAdmin 2"
+	"postCreateCommand": "git submodule update --init && corepack yarn@4.18.1 install && npx hydrooj cli system set server.port 2333 && npx hydrooj cli user create root@hydro.local root rootroot 2 && npx hydrooj cli user setSuperAdmin 2"
 }
