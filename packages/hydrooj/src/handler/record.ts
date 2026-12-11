@@ -88,7 +88,6 @@ export class RecordListHandler extends ContestDetailBaseHandler {
         if (typeof status === 'number') q.status = status;
         if (all) {
             this.checkPerm(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
-            this.checkPerm(PERM.PERM_VIEW_HOMEWORK_HIDDEN_SCOREBOARD);
             delete q.contest;
         }
         if (allDomain) {
@@ -330,7 +329,6 @@ export class RecordMainConnectionHandler extends ConnectionHandler {
         if (status) this.status = status;
         if (all) {
             this.checkPerm(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
-            this.checkPerm(PERM.PERM_VIEW_HOMEWORK_HIDDEN_SCOREBOARD);
             this.all = true;
         }
         if (allDomain) {

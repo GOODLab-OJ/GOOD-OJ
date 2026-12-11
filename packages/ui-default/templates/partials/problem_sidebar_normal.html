@@ -115,7 +115,7 @@
     </ol>
   </div>
 </div>
-{% if page_name not in ['problem_config', 'problem_detail', 'homework_detail_problem', 'contest_detail_problem'] %}
+{% if page_name not in ['problem_config', 'problem_detail', 'contest_detail_problem'] %}
 <div class="section side">
   <div class="section__header">
     <h1 class="section__title">{{ _('Information') }}</h1>
@@ -123,7 +123,7 @@
   {% include "partials/problem-sidebar-information.html" %}
 </div>
 {% endif %}
-{% if page_name == 'problem_detail' and (ctdocs.length or htdocs.length) %}
+{% if page_name == 'problem_detail' and (ctdocs.length) %}
 <div class="section side">
   <div class="section__header">
     <h1 class="section__title">{{ _('Related') }}</h1>
@@ -133,12 +133,6 @@
     <p>{{ _('In following contests') }}: </p>
     {%- for tdoc in ctdocs -%}
       <p><a href="{{ url('contest_detail', tid=tdoc.docId) }}">{{ tdoc.title }}</a></p>
-    {%- endfor -%}
-  {% endif %}
-  {% if htdocs.length %}
-    <p>{{ _('In following homework') }}: </p>
-    {%- for tdoc in htdocs -%}
-      <p><a href="{{ url('homework_detail', tid=tdoc.docId) }}">{{ tdoc.title }}</a></p>
     {%- endfor -%}
   {% endif %}
   </div>

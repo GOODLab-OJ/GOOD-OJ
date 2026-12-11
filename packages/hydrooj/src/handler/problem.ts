@@ -420,10 +420,7 @@ export class ProblemDetailHandler extends ContestDetailBaseHandler {
         };
         Object.assign(this.response.body, data);
         this.response.body.page_name = this.tdoc
-            ? this.tdoc.rule === 'homework'
-                ? 'homework_detail_problem'
-                : 'contest_detail_problem'
-            : 'problem_detail';
+            ? 'contest_detail_problem' : 'problem_detail';
         if (args[2]) {
             this.response.body = {
                 title: this.renderTitle(this.response.body.page_name),
@@ -437,13 +434,11 @@ export class ProblemDetailHandler extends ContestDetailBaseHandler {
             if (this.psdoc?.rid) {
                 this.response.body.rdoc = await record.get(this.args.domainId, this.psdoc.rid);
             }
-            [this.response.body.ctdocs, this.response.body.htdocs] = (await Promise.all([
-                contest.getRelated(this.args.domainId, this.pdoc.docId),
-                contest.getRelated(this.args.domainId, this.pdoc.docId, 'homework'),
-            ])).map((tdocs) => tdocs.filter((tdoc) =>
+            const contests = await contest.getRelated(this.args.domainId, this.pdoc.docId);
+            this.response.body.ctdocs = contests.filter((tdoc) =>
                 this.user.hasPerm(PERM.PERM_VIEW_HIDDEN_CONTEST) || !tdoc.assign?.length
                 || new Set(tdoc.assign).intersection(new Set(this.user.group)).size,
-            ));
+            );
         }
     }
 
@@ -498,9 +493,7 @@ export class ProblemSubmitHandler extends ProblemDetailHandler {
             : setting.SETTINGS_BY_KEY.codeLang.range;
         this.response.body.langRange = langRange;
         this.response.body.page_name = this.tdoc
-            ? this.tdoc.rule === 'homework'
-                ? 'homework_detail_problem_submit'
-                : 'contest_detail_problem_submit'
+            ? 'contest_detail_problem_submit'
             : 'problem_submit';
     }
 
@@ -562,7 +555,7 @@ export class ProblemSubmitHandler extends ProblemDetailHandler {
         }
         if (tid && !pretest && !contest.canShowSelfRecord.call(this, this.tdoc)) {
             this.response.body = { tid };
-            this.response.redirect = this.url(this.tdoc.rule === 'homework' ? 'homework_detail' : 'contest_problemlist', { tid });
+            this.response.redirect = this.url('contest_problemlist', { tid });
         } else {
             this.response.body = { rid };
             this.response.redirect = this.url('record_detail', { rid });

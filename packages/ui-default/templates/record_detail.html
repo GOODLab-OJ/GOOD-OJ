@@ -77,9 +77,9 @@
             </dd>
           {% endif %}
           {% if tdoc %}
-            <dt>{{ _('Homework') if tdoc.rule == 'homework' else _('Contest') }}</dt>
+            <dt>{{ _('Contest') }}</dt>
             <dd>
-              <a href="{{ url('homework_detail' if tdoc.rule == 'homework' else 'contest_detail', tid=tdoc.docId) }}">{{ tdoc.title }}</a>
+              <a href="{{ url('contest_detail', tid=tdoc.docId) }}">{{ tdoc.title }}</a>
             </dd>
           {% endif %}
           {% if pdoc.config.type != 'objective' %}
