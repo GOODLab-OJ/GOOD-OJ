@@ -3,7 +3,7 @@ import { NamedPage } from 'vj/misc/Page';
 import { pjax } from 'vj/utils';
 import { openDB } from 'vj/utils/db';
 
-const page = new NamedPage(['contest_scoreboard', 'homework_scoreboard'], async () => {
+const page = new NamedPage(['contest_scoreboard'], async () => {
   const db = await openDB;
   const { tdoc } = UiContext;
   const id = `${tdoc.domainId}/${tdoc.docId}`;

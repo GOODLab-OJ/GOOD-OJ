@@ -34,6 +34,8 @@ describe('App', () => {
         // eslint-disable-next-line ts/no-loop-func
         it(`GET ${route}`, () => agent.get(route).expect(200));
     }
+    it('GET /homework', () => agent.get('/homework').expect(404));
+    it('GET /training', () => agent.get('/training').expect(404));
 
     it('API user', async () => {
         await agent.get('/api/user?args={"id":1}&projection=uname').expect({ uname: 'Hydro' });

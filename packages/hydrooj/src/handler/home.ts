@@ -26,7 +26,6 @@ import * as setting from '../model/setting';
 import storage from '../model/storage';
 import system from '../model/system';
 import token from '../model/token';
-import * as training from '../model/training';
 import user from '../model/user';
 import {
     Handler, param, query, requireSudo, Types,
@@ -61,16 +60,6 @@ export class HomeHandler extends Handler {
         const tdocs = await contest.getMulti(domainId, q).sort({ endAt: -1, beginAt: -1, _id: -1 })
             .limit(limit).toArray();
         const tsdict = await contest.getListStatus(
-            domainId, this.user._id, tdocs.map((tdoc) => tdoc.docId),
-        );
-        return [tdocs, tsdict];
-    }
-
-    async getTraining(domainId: string, limit = 10) {
-        if (!this.user.hasPerm(PERM.PERM_VIEW_TRAINING)) return [[], {}];
-        const tdocs = await training.getMulti(domainId)
-            .sort({ pin: -1, _id: 1 }).limit(limit).toArray();
-        const tsdict = await training.getListStatus(
             domainId, this.user._id, tdocs.map((tdoc) => tdoc.docId),
         );
         return [tdocs, tsdict];

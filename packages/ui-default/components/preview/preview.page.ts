@@ -49,7 +49,6 @@ function bindCopyLink(id, src: string) {
   // Usually brackets are allowed in URLs, but in markdown there's need to escape them
   src = src.replace(/\(/g, '%28').replace(/\)/g, '%29');
   const url = !['file', 'files'].some((i) => window.location.href.endsWith(i))
-    || ['homework', 'training'].some((i) => window.location.href.match(`${i}/.*/file`))
     ? `file://${src.substring(src.lastIndexOf('/') + 1)}` : src;
   const clip = new Clipboard(`#copy-${id}`, { text: () => url });
   clip.on('success', () => Notification.success(i18n(`${url.startsWith('file://') ? 'Reference' : 'Download'} link copied to clipboard!`)));

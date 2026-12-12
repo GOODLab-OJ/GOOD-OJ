@@ -5,7 +5,7 @@ import { renderLanguageSelect } from 'vj/components/languageselect';
 import { NamedPage } from 'vj/misc/Page';
 import { getAvailableLangs, i18n, tpl } from 'vj/utils';
 
-const page = new NamedPage(['problem_submit', 'contest_detail_problem_submit', 'homework_detail_problem_submit'], async () => {
+const page = new NamedPage(['problem_submit', 'contest_detail_problem_submit'], async () => {
   const { config } = UiContext.pdoc;
   if (config.type === 'submit_answer') {
     $('[name="lang"]').val('_');

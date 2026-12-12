@@ -70,9 +70,7 @@ export class RecordListHandler extends ContestDetailBaseHandler {
                 throw new PermissionError(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
             }
             if (!this.team && !(await contest.getStatus(domainId, tid, this.user._id))?.attend) {
-                const name = tdoc.rule === 'homework'
-                    ? "You haven't claimed this homework yet."
-                    : "You haven't attended this contest yet.";
+                const name = "You haven't attended this contest yet.";
                 notification.push({ name, args: { type: 'note' }, checker: () => true });
             }
         }

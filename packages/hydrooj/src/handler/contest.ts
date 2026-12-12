@@ -115,7 +115,7 @@ export class ContestDetailBaseHandler extends Handler {
 
     @param('tid', Types.ObjectId, true)
     async after(domainId: string, tid: ObjectId) {
-        if (!tid || this.tdoc.rule === 'homework') return;
+        if (!tid) return;
         if (this.request.json || !this.response.template) return;
         const pdoc = 'pdoc' in this ? (this as any).pdoc : {};
         this.response.body.overrideNav = [
@@ -236,7 +236,6 @@ export class ContestDetailHandler extends ContestDetailBaseHandler {
 
     @param('tid', Types.ObjectId)
     async postEarlyEnd(domainId: string, tid: ObjectId) {
-        if (this.tdoc.rule === 'homework') throw new ContestNotFoundError(domainId, tid);
         if (!this.tsdoc?.attend) throw new ContestNotAttendedError(domainId, tid);
         if (!contest.isOngoing(this.tdoc, this.tsdoc)) throw new ContestNotLiveError(domainId, tid);
         const now = new Date();
@@ -1119,9 +1118,7 @@ export async function apply(ctx: Context) {
                 }
                 const [, rows, udict, pdict] = await contest.getScoreboard.call(this, tdoc.domainId, tdoc._id, config);
                 // eslint-disable-next-line ts/naming-convention
-                const page_name = tdoc.rule === 'homework'
-                    ? 'homework_scoreboard'
-                    : 'contest_scoreboard';
+                const page_name = 'contest_scoreboard';
                 const availableViews = scoreboard.getAvailableViews(tdoc.rule, this);
                 this.response.body = {
                     tdoc: this.tdoc, tsdoc: this.tsdocAsPublic(), rows, udict, pdict, page_name, groups, availableViews,

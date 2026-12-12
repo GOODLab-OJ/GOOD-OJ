@@ -148,11 +148,10 @@ export default class Editor extends DOMAttachedObject {
     const pagename = document.documentElement.getAttribute('data-page');
     const pageUploadConfig: Record<string, { endpoint: string, type?: string }> = {
       problem_edit: { endpoint: './files', type: 'additional_file' },
-      homework_edit: { endpoint: './file' },
       contest_edit: { endpoint: './management', type: 'public' },
     };
     const uploadCfg = pageUploadConfig[pagename];
-    const useFileProtocol = !!uploadCfg || ['problem_create', 'homework_create', 'contest_create'].includes(pagename);
+    const useFileProtocol = !!uploadCfg || ['problem_create', 'contest_create'].includes(pagename);
     const that = this;
     const { $dom } = this;
     const hasFocus = $dom.is(':focus') || $dom.hasClass('autofocus');

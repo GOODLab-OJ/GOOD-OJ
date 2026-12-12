@@ -15,10 +15,9 @@ import { xssProtector } from '../../backendlib/markdown-it-xss';
 const pagename = document.documentElement.getAttribute('data-page');
 const previewConfig: Record<string, string> = {
   problem_edit: './file/',
-  homework_edit: './file/public/',
   contest_edit: './file/public/',
 };
-const isCreatePage = ['problem_create', 'homework_create', 'contest_create'].includes(pagename);
+const isCreatePage = ['problem_create', 'contest_create'].includes(pagename);
 const filePreviewPrefix = previewConfig[pagename] || (isCreatePage ? `/file/${UserContext._id}/` : null);
 
 config({

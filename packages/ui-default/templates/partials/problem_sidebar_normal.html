@@ -123,18 +123,16 @@
   {% include "partials/problem-sidebar-information.html" %}
 </div>
 {% endif %}
-{% if page_name == 'problem_detail' and (ctdocs.length) %}
+{% if page_name == 'problem_detail' and ctdocs.length %}
 <div class="section side">
   <div class="section__header">
     <h1 class="section__title">{{ _('Related') }}</h1>
   </div>
   <div class="section__body typo">
-  {% if ctdocs.length %}
     <p>{{ _('In following contests') }}: </p>
     {%- for tdoc in ctdocs -%}
       <p><a href="{{ url('contest_detail', tid=tdoc.docId) }}">{{ tdoc.title }}</a></p>
     {%- endfor -%}
-  {% endif %}
   </div>
 </div>
 {% endif %}
