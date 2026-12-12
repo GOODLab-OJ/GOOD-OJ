@@ -2,7 +2,7 @@ import { Button, Tabs } from '@mantine/core';
 import { Allotment } from 'allotment';
 import { ContextMenuProvider } from 'mantine-contextmenu';
 import React from 'react';
-import { useSelector, useStore } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { confirm } from 'vj/components/dialog/index';
 import { i18n } from 'vj/utils';
 import ProblemConfigEditor from './ProblemConfigEditor';
@@ -18,8 +18,6 @@ export default function ProblemConfig(props: Props) {
   const [selected, setSelected] = React.useState('basic');
   const [container, setContainer] = React.useState<HTMLDivElement | null>(null);
   const [tabs, setTabs] = React.useState<HTMLDivElement | null>(null);
-  const [editor, setEditor] = React.useState<any>(null);
-  const store = useStore<RootState>();
   const valid = useSelector((state: RootState) => state.config.__valid);
   const errors = useSelector((state: RootState) => state.config.__errors, (a, b) => JSON.stringify(a) === JSON.stringify(b));
 
@@ -28,23 +26,33 @@ export default function ProblemConfig(props: Props) {
     else if (await confirm(i18n('Errors detected in the config. Confirm save?'))) props.onSave();
   }, [valid, props.onSave]);
 
-  React.useEffect(() => {
-    if (!container) return () => { };
-    container.style.height ||= '600px';
-    const callback = () => {
-      setTimeout(() => {
-        const target = Math.max(container.clientHeight, tabs?.clientHeight || 0);
-        container.style.height = `${target}px`;
-        if (editor) editor.layout();
-      }, 50);
+  React.useLayoutEffect(() => {
+    if (!container || !tabs) return undefined;
+
+    let frame = 0;
+
+    const updateHeight = () => {
+      const target = Math.max(600, tabs.offsetHeight);
+      const height = `${target}px`;
+      if (container.style.height !== height) {
+        container.style.height = height;
+      }
     };
-    const dispose = store.subscribe(callback);
-    window.addEventListener('resize', callback);
+
+    updateHeight();
+
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(updateHeight);
+    });
+
+    observer.observe(tabs);
+
     return () => {
-      dispose();
-      window.removeEventListener('resize', callback);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
     };
-  }, [container, tabs, store]);
+  }, [container, tabs]);
 
   return <ContextMenuProvider>
     <div ref={setContainer}>
@@ -53,7 +61,7 @@ export default function ProblemConfig(props: Props) {
         className="problem-config-allotment">
         <Allotment.Pane>
           <div style={{ height: '100%', overflow: 'auto' }}>
-            <ProblemConfigEditor ref={setEditor} />
+            <ProblemConfigEditor />
           </div>
         </Allotment.Pane>
         <Allotment.Pane>

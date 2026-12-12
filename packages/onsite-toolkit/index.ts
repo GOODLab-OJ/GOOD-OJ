@@ -91,7 +91,7 @@ export function apply(ctx: Context, config: ReturnType<typeof Config>) {
     ctx.on('handler/before', (that) => {
         if (typeof that.user.contestMode === 'string' && !['system', that.user.contestMode].includes(that.domain._id)) throw new ForbiddenError('Not available');
     });
-    ctx.on('handler/before/HomeHandler#get', (that) => { // eslint-disable-line
+    ctx.on('handler/before/Home#get', (that) => { // eslint-disable-line
         if (typeof that.user.contestMode === 'string' && that.domain._id !== that.user.contestMode) {
             that.response.redirect = `/d/${that.user.contestMode}/`;
             return 'cleanup';

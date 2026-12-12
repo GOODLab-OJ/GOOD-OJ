@@ -235,7 +235,7 @@ class UserLogoutHandler extends Handler {
 
     async post({ domainId }) {
         await successfulAuth.call(this, await user.getById(domainId, 0));
-        this.response.redirect = '/';
+        this.response.redirect = this.url('homepage', { domainId });
     }
 }
 
@@ -431,9 +431,30 @@ class UserDetailHandler extends Handler {
             }
         }
         const tags = Object.entries(acInfo).sort((a, b) => b[1] - a[1]).slice(0, 20);
-        const tsdocs = await ContestModel.getMultiStatus(domainId, { uid, attend: { $exists: true } }).project({ docId: 1 }).toArray();
-        const tdocs = await ContestModel.getMulti(domainId, { docId: { $in: tsdocs.map((i) => i.docId) } })
-            .project({ docId: 1, title: 1, rule: 1 }).sort({ _id: -1 }).toArray();
+        let tdocs = [];
+        if (this.user.hasPerm(PERM.PERM_VIEW_CONTEST)) {
+            const tsdocs = await ContestModel.getMultiStatus(domainId, {
+                uid, attend: { $exists: true },
+            }).project({ docId: 1 }).toArray();
+            const rules = Object.keys(ContestModel.RULES).filter((i) => !ContestModel.RULES[i].hidden);
+            const canViewHiddenContest = this.user.hasPerm(PERM.PERM_VIEW_HIDDEN_CONTEST);
+            const groups = canViewHiddenContest
+                ? []
+                : (await user.listGroup(domainId, this.user._id)).map((i) => i.name);
+            const visibility = canViewHiddenContest ? {} : {
+                $or: [
+                    { maintainer: this.user._id },
+                    { owner: this.user._id },
+                    { assign: { $in: groups } },
+                    { assign: { $size: 0 } },
+                ],
+            };
+            tdocs = await ContestModel.getMulti(domainId, {
+                docId: { $in: tsdocs.map((i) => i.docId) },
+                rule: { $in: rules },
+                ...visibility,
+            }).project({ docId: 1, title: 1, rule: 1 }).sort({ _id: -1 }).toArray();
+        }
         this.response.template = 'user_detail.html';
         this.response.body = {
             isSelfProfile, udoc, sdoc, pdocs, tags, tdocs,

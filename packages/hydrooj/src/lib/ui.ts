@@ -43,7 +43,6 @@ export function getNodes(name: UIInjectableFields) {
     return nodes[name];
 }
 
-inject('Nav', 'homepage', { prefix: 'homepage' });
 inject('Nav', 'problem_main', { prefix: 'problem' }, PERM.PERM_VIEW_PROBLEM);
 inject('Nav', 'contest_main', { prefix: 'contest' }, PERM.PERM_VIEW_CONTEST);
 inject('Nav', 'record_main', {

@@ -1,16 +1,3 @@
-homepage:
-  type: yaml
-  desc: Homepage Config
-  default:
-    - width: 9
-      bulletin: true
-      contest: 5
-      ranking: 10
-    - width: 3
-      hitokoto: true
-      starred_problems: 50
-      recent_problems: 10
-      suggestion: true
 langs:
   type: yaml
   desc: Code language settings

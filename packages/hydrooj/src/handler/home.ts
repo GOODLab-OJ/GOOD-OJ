@@ -17,10 +17,8 @@ import * as mail from '../lib/mail';
 import { verifyTFA } from '../lib/verifyTFA';
 import BlackListModel from '../model/blacklist';
 import { PERM, PRIV } from '../model/builtin';
-import * as contest from '../model/contest';
 import domain from '../model/domain';
 import message from '../model/message';
-import ProblemModel from '../model/problem';
 import * as setting from '../model/setting';
 import storage from '../model/storage';
 import system from '../model/system';
@@ -29,103 +27,14 @@ import user from '../model/user';
 import {
     Handler, param, query, requireSudo, Types,
 } from '../service/server';
-import { camelCase, md5 } from '../utils';
+import { md5 } from '../utils';
 
 export class HomeHandler extends Handler {
-    uids = new Set<number>();
-
-    collectUser(uids: number[]) {
-        for (const uid of uids) this.uids.add(uid);
-    }
-
-    async getContest(domainId: string, limit = 10) {
-        if (!this.user.hasPerm(PERM.PERM_VIEW_CONTEST)) return [[], {}];
-        const rules = Object.keys(contest.RULES).filter((i) => !contest.RULES[i].hidden);
-        const groups = (await user.listGroup(domainId, this.user.hasPerm(PERM.PERM_VIEW_HIDDEN_CONTEST) ? undefined : this.user._id))
-            .map((i) => i.name);
-        const q = {
-            rule: { $in: rules },
-            ...this.user.hasPerm(PERM.PERM_VIEW_HIDDEN_CONTEST)
-                ? {}
-                : {
-                    $or: [
-                        { maintainer: this.user._id },
-                        { owner: this.user._id },
-                        { assign: { $in: groups } },
-                        { assign: { $size: 0 } },
-                    ],
-                },
-        };
-        const tdocs = await contest.getMulti(domainId, q).sort({ endAt: -1, beginAt: -1, _id: -1 })
-            .limit(limit).toArray();
-        const tsdict = await contest.getListStatus(
-            domainId, this.user._id, tdocs.map((tdoc) => tdoc.docId),
-        );
-        return [tdocs, tsdict];
-    }
-
-    async getRanking(domainId: string, limit = 50) {
-        if (!this.user.hasPerm(PERM.PERM_VIEW_RANKING)) return [];
-        const dudocs = await domain.getMultiUserInDomain(domainId, { uid: { $gt: 1 }, rp: { $gt: 0 } })
-            .sort({ rp: -1 }).project({ uid: 1 }).limit(limit).toArray();
-        const uids = dudocs.map((dudoc) => dudoc.uid);
-        this.collectUser(uids);
-        return uids;
-    }
-
-    async getStarredProblems(domainId: string, limit = 50) {
-        if (!this.user.hasPerm(PERM.PERM_VIEW_PROBLEM)) return [[], {}];
-        const psdocs = await ProblemModel.getMultiStatus(domainId, { uid: this.user._id, star: true })
-            .sort('_id', 1).limit(limit).toArray();
-        const pdict = await ProblemModel.getList(
-            domainId, psdocs.map((pdoc) => pdoc.docId),
-            this.user.hasPerm(PERM.PERM_VIEW_PROBLEM_HIDDEN) || this.user._id, false,
-        );
-        const pdocs = Object.keys(pdict).filter((i) => +i).map((i) => pdict[i]);
-        return [pdocs];
-    }
-
-    async getRecentProblems(domainId: string, limit = 10) {
-        if (!this.user.hasPerm(PERM.PERM_VIEW_PROBLEM)) return [[], {}];
-        const pdocs = await ProblemModel.getMulti(domainId, { hidden: false })
-            .sort({ _id: -1 }).limit(limit).toArray();
-        const psdict = this.user.hasPriv(PRIV.PRIV_USER_PROFILE)
-            ? await ProblemModel.getListStatus(domainId, this.user._id, pdocs.map((pdoc) => pdoc.docId))
-            : {};
-        return [pdocs, psdict];
-    }
-
-    async get({ domainId }) {
-        const homepageConfig = this.ctx.setting.get('hydrooj.homepage');
-        const info = yaml.load(homepageConfig) as any;
-        const contents = [];
-        for (const column of info) {
-            const tasks = [];
-            for (const name in column) {
-                if (name === 'width') continue;
-                const func = `get${camelCase(name).replace(/^[a-z]/, (i) => i.toUpperCase())}`;
-                if (!this[func]) tasks.push([name, column[name]]);
-                else {
-                    tasks.push(
-                        this[func](domainId, column[name])
-                            .then((res) => [name, res])
-                            .catch((err) => ['error', err.message]),
-                    );
-                }
-            }
-            contents.push({
-                width: column.width,
-                // eslint-disable-next-line no-await-in-loop
-                sections: await Promise.all(tasks),
-            });
-        }
-        const udict = await user.getList(domainId, Array.from(this.uids));
-        this.response.template = 'main.html';
-        this.response.body = {
-            contents,
-            udict,
-            domain: this.domain,
-        };
+    async get() {
+        const { notification } = this.request.query;
+        this.response.redirect = this.url('problem_main', {
+            query: typeof notification === 'string' ? { notification } : {},
+        });
     }
 }
 

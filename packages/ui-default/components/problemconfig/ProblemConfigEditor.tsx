@@ -103,6 +103,7 @@ export default connect(mapStateToProps, mapDispatchToProps)(class MonacoEditor e
       language: 'yaml',
       model: this.model,
       lineNumbers: 'off',
+      autoResize: false,
       onChange: (value: string) => {
         this.__preventUpdate = true;
         if (!this.__preventFormat) this.props.handleUpdateCode(value);

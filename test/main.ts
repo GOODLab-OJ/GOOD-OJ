@@ -30,10 +30,28 @@ describe('App', () => {
     }, { timeout: 30000 });
 
     const routes = ['/', '/p', '/contest', '/user/1'];
-    for (const route of routes) {
+    for (const route of routes.filter((path) => path !== '/')) {
         // eslint-disable-next-line ts/no-loop-func
         it(`GET ${route}`, () => agent.get(route).expect(200));
     }
+    it('GET /', () => agent.get('/').expect(302).expect('Location', '/p'));
+    it('GET / with notification', () => agent.get('/?notification=ok')
+        .expect(302).expect('Location', '/p?notification=ok'));
+
+    it('GET / with JSON', async () => {
+        const res = await agent.get('/')
+            .set('Accept', 'application/json')
+            .expect(200);
+        assert.strictEqual(res.body.url, '/p');
+    });
+
+    it('GET /d/homecheck/', async () => {
+        const { DomainModel } = require('hydrooj');
+        const id = await DomainModel.add('homecheck', 1, 'Home check', '');
+        await agent.get(`/d/${id}/`)
+            .expect(302).expect('Location', `/d/${id}/p`);
+        await agent.get(`/d/${id}/p`).expect(200);
+    });
     it('GET /homework', () => agent.get('/homework').expect(404));
     it('GET /training', () => agent.get('/training').expect(404));
     it('GET /discuss', () => agent.get('/discuss').expect(404));

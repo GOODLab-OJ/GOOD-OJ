@@ -88,7 +88,15 @@ export const RouterProvider: React.FC<React.PropsWithChildren> = ({ children }) 
           console.log('[Hydro] data from', reqUrl, 'received:', body, 'pageName:', pageName);
 
           if (gen !== genRef.current) return false;
-
+          if (pageName === 'homepage' && typeof body?.url === 'string' && body.url) {
+            const target = new URL(body.url, window.location.origin);
+            if (target.origin === window.location.origin
+              && target.pathname !== new URL(reqUrl).pathname) {
+              if (init) window.location.replace(target.href);
+              else window.location.assign(target.href);
+              return false;
+            }
+          }
           if (init && body.routeMap && typeof body.routeMap === 'object') {
             routeMapStore.set(body.routeMap);
           }

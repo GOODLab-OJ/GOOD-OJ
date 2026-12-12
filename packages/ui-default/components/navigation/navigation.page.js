@@ -9,7 +9,10 @@ function handleNavLogoutClick(ev) {
   const $logoutLink = $(ev.currentTarget);
   request
     .post($logoutLink.attr('href'))
-    .then(() => window.location.reload());
+    .then((res) => {
+      if (res.url) window.location.href = res.url;
+      else window.location.reload();
+    });
   ev.preventDefault();
 }
 
