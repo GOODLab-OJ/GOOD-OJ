@@ -336,45 +336,6 @@ export interface BlacklistDoc {
     expireAt: Date;
 }
 
-// Discussion
-export type { DiscussionDoc } from './model/discussion';
-declare module './model/discussion' {
-    interface DiscussionDoc {
-        docType: document['TYPE_DISCUSSION'];
-        docId: ObjectId;
-        parentType: number;
-        parentId: ObjectId | number | string;
-        title: string;
-        content: string;
-        ip: string;
-        pin: boolean;
-        highlight: boolean;
-        updateAt: Date;
-        nReply: number;
-        views: number;
-        edited?: boolean;
-        editor?: number;
-        react: Record<string, number>;
-        sort: number;
-        lastRCount: number;
-        lock?: boolean;
-        hidden?: boolean;
-    }
-}
-
-export interface DiscussionReplyDoc extends Document {
-    docType: document['TYPE_DISCUSSION_REPLY'];
-    docId: ObjectId;
-    parentType: document['TYPE_DISCUSSION'];
-    parentId: ObjectId;
-    ip: string;
-    content: string;
-    reply: DiscussionTailReplyDoc[];
-    edited?: boolean;
-    editor?: number;
-    react: Record<string, number>;
-}
-
 export interface DiscussionTailReplyDoc {
     _id: ObjectId;
     owner: number;
@@ -585,17 +546,6 @@ export interface OpCountDoc {
 
 export type { OauthMap, OAuthProvider, OAuthUserResponse } from './model/oauth';
 
-export interface DiscussionHistoryDoc {
-    title?: string;
-    content: string;
-    domainId: string;
-    docId: ObjectId;
-    /** Create time */
-    time: Date;
-    uid: number;
-    ip: string;
-}
-
 export interface ContestBalloonDoc {
     _id: ObjectId;
     domainId: string;
@@ -628,7 +578,6 @@ declare module './service/db' {
         'document.status': StatusDocBase & {
             [K in keyof DocStatusType]: { docType: K } & DocStatusType[K];
         }[keyof DocStatusType];
-        'discussion.history': DiscussionHistoryDoc;
         user: Udoc;
         'user.preference': UserPreferenceDoc;
         vuser: VUdoc;
@@ -654,7 +603,6 @@ export interface Model {
     blacklist: typeof import('./model/blacklist').default;
     builtin: typeof import('./model/builtin');
     contest: typeof import('./model/contest');
-    discussion: typeof import('./model/discussion');
     document: Omit<typeof import('./model/document'), 'apply'>;
     domain: typeof import('./model/domain').default;
     message: typeof import('./model/message').default;

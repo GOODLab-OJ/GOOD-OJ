@@ -18,7 +18,6 @@ import { verifyTFA } from '../lib/verifyTFA';
 import BlackListModel from '../model/blacklist';
 import { PERM, PRIV } from '../model/builtin';
 import * as contest from '../model/contest';
-import * as discussion from '../model/discussion';
 import domain from '../model/domain';
 import message from '../model/message';
 import ProblemModel from '../model/problem';
@@ -65,14 +64,6 @@ export class HomeHandler extends Handler {
         return [tdocs, tsdict];
     }
 
-    async getDiscussion(domainId: string, limit = 20) {
-        if (!this.user.hasPerm(PERM.PERM_VIEW_DISCUSSION)) return [[], {}];
-        const ddocs = await discussion.getMulti(domainId).limit(limit).toArray();
-        const vndict = await discussion.getListVnodes(domainId, ddocs, this.user.hasPerm(PERM.PERM_VIEW_PROBLEM_HIDDEN), this.user.group);
-        this.collectUser(ddocs.map((ddoc) => ddoc.owner));
-        return [ddocs, vndict];
-    }
-
     async getRanking(domainId: string, limit = 50) {
         if (!this.user.hasPerm(PERM.PERM_VIEW_RANKING)) return [];
         const dudocs = await domain.getMultiUserInDomain(domainId, { uid: { $gt: 1 }, rp: { $gt: 0 } })
@@ -102,10 +93,6 @@ export class HomeHandler extends Handler {
             ? await ProblemModel.getListStatus(domainId, this.user._id, pdocs.map((pdoc) => pdoc.docId))
             : {};
         return [pdocs, psdict];
-    }
-
-    getDiscussionNodes(domainId: string) {
-        return discussion.getNodes(domainId);
     }
 
     async get({ domainId }) {

@@ -23,11 +23,10 @@ export async function feedback(): Promise<[string, StatusUpdate]> {
     const version = require('hydrooj/package.json').version;
     const [mid, $update, inf] = await sysinfo.update();
     const [installId, name, url] = system.getMany(['installid', 'server.name', 'server.url']);
-    const [domainCount, userCount, problemCount, discussionCount, recordCount] = await Promise.all([
+    const [domainCount, userCount, problemCount, recordCount] = await Promise.all([
         domain.coll.estimatedDocumentCount(),
         user.coll.estimatedDocumentCount(),
         document.coll.countDocuments({ docType: document.TYPE_PROBLEM }),
-        document.coll.countDocuments({ docType: document.TYPE_DISCUSSION }),
         record.coll.estimatedDocumentCount(),
     ]);
     const info: Record<string, any> = {
@@ -38,7 +37,6 @@ export async function feedback(): Promise<[string, StatusUpdate]> {
         domainCount,
         userCount,
         problemCount,
-        discussionCount,
         recordCount,
         addons: Object.values(global.addons),
         memory: inf.memory,

@@ -1,7 +1,7 @@
 /* eslint-disable no-await-in-loop */
 import mariadb from 'mariadb';
 import {
-    buildContent, ContestModel, DiscussionDoc, DiscussionReplyDoc, DocumentModel, DomainModel,
+    buildContent, ContestModel, DomainModel,
     fs, noop, NotFoundError, ObjectId, PERM, postJudge, ProblemModel, RecordDoc, RecordModel,
     STATUS, SystemModel, Time, UserModel, yaml,
 } from 'hydrooj';
@@ -369,70 +369,6 @@ export async function run({
         }
     }
     report({ message: 'record finished' });
-
-    /* article
-       `id` int(11) NOT NULL AUTO_INCREMENT,
-       `title` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-       `content` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
-       `user_id` int(11) NULL DEFAULT NULL,
-       `problem_id` int(11) NULL DEFAULT NULL,
-       `public_time` int(11) NULL DEFAULT NULL,
-       `update_time` int(11) NULL DEFAULT NULL,
-       `sort_time` int(11) NULL DEFAULT NULL,
-       `comments_num` int(11) NOT NULL DEFAULT 0,
-       `allow_comment` tinyint(4) NOT NULL DEFAULT 1,
-       `is_notice` tinyint(4) NULL DEFAULT NULL,
-        */
-    const ddocs = await query('SELECT * FROM `article`');
-    const didMap = {};
-    for (const ddoc of ddocs) {
-        const _id = Time.getObjectID(new Date(ddoc.public_time * 1000), false);
-        const data: Partial<DiscussionDoc> = {
-            _id,
-            docType: DocumentModel.TYPE_DISCUSSION,
-            docId: _id,
-            owner: uidMap[ddoc.user_id] || 0,
-            title: ddoc.title,
-            content: ddoc.content,
-            domainId,
-            updateAt: new Date(ddoc.update_time * 1000),
-            nReply: ddoc.comments_num,
-            views: 0,
-            lock: ddoc.allow_comment === 0,
-            pin: ddoc.is_notice === 1,
-            highlight: ddoc.is_notice === 1,
-            parentType: ddoc.problem_id ? DocumentModel.TYPE_PROBLEM : DocumentModel.TYPE_DISCUSSION_NODE,
-            parentId: pidMap[ddoc.problem_id] || 'Hydro',
-            ip: '127.0.0.1',
-        };
-        await DocumentModel.coll.insertOne(data);
-        didMap[ddoc.id] = data._id;
-    }
-
-    /* article_comment
-       `id` int(11) NOT NULL AUTO_INCREMENT,
-       `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-       `article_id` int(11) NULL DEFAULT NULL,
-       `user_id` int(11) NULL DEFAULT NULL,
-       `public_time` int(11) NULL DEFAULT NULL,
-    */
-    const drdocs = await query('SELECT * FROM `article_comment`');
-    for (const drdoc of drdocs) {
-        const _id = Time.getObjectID(new Date(drdoc.public_time * 1000), false);
-        const data: Partial<DiscussionReplyDoc> = {
-            _id,
-            domainId,
-            docId: _id,
-            docType: DocumentModel.TYPE_DISCUSSION_REPLY,
-            content: drdoc.content,
-            owner: uidMap[drdoc.user_id],
-            parentType: DocumentModel.TYPE_DISCUSSION,
-            parentId: didMap[drdoc.article_id],
-            ip: '127.0.0.1',
-        };
-        await DocumentModel.coll.insertOne(data);
-    }
-    report({ message: 'article finished' });
 
     src.end();
 

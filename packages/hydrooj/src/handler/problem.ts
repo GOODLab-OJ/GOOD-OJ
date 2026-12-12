@@ -25,7 +25,6 @@ import {
 import { normalizeStatements, parseSubmittedStatements } from '../lib/content';
 import { PERM, PRIV, STATUS } from '../model/builtin';
 import * as contest from '../model/contest';
-import * as discussion from '../model/discussion';
 import domain from '../model/domain';
 import * as oplog from '../model/oplog';
 import problem from '../model/problem';
@@ -349,17 +348,13 @@ export class ProblemDetailHandler extends ContestDetailBaseHandler {
             problem.getStatus(domainId, this.pdoc.docId, this.user._id),
             user.getById(domainId, this.pdoc.owner),
         ]);
-        const [scnt, dcnt] = await Promise.all([
-            solution.count(domainId, { parentId: this.pdoc.docId }),
-            discussion.count(domainId, { parentId: this.pdoc.docId }),
-        ]);
+        const scnt = await solution.count(domainId, { parentId: this.pdoc.docId });
         this.response.body = {
             pdoc: this.pdoc,
             udoc: this.udoc,
             psdoc: tid ? null : this.psdoc,
             title: this.pdoc.title,
             solutionCount: scnt,
-            discussionCount: dcnt,
             tdoc: this.tdoc,
             owner_udoc: (tid && this.tdoc.owner !== this.pdoc.owner) ? await user.getById(domainId, this.tdoc.owner) : null,
             mode: !tid ? 'normal'

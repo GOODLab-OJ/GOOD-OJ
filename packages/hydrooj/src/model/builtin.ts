@@ -38,21 +38,6 @@ export const PERMS = [
     Permission('perm_problem_solution', PERM.PERM_EDIT_PROBLEM_SOLUTION_REPLY_SELF, 'Edit own problem solution replies'),
     Permission('perm_problem_solution', PERM.PERM_DELETE_PROBLEM_SOLUTION_REPLY, 'Delete problem solution replies'),
     Permission('perm_problem_solution', PERM.PERM_DELETE_PROBLEM_SOLUTION_REPLY_SELF, 'Delete own problem solution replies'),
-    Permission('perm_discussion', PERM.PERM_VIEW_DISCUSSION, 'View discussions'),
-    Permission('perm_discussion', PERM.PERM_CREATE_DISCUSSION, 'Create discussions'),
-    Permission('perm_discussion', PERM.PERM_HIGHLIGHT_DISCUSSION, 'Highlight discussions'),
-    Permission('perm_discussion', PERM.PERM_PIN_DISCUSSION, 'Pin discussions'),
-    Permission('perm_discussion', PERM.PERM_EDIT_DISCUSSION, 'Edit discussions'),
-    Permission('perm_discussion', PERM.PERM_EDIT_DISCUSSION_SELF, 'Edit own discussions'),
-    Permission('perm_discussion', PERM.PERM_LOCK_DISCUSSION, 'Lock discussions'),
-    Permission('perm_discussion', PERM.PERM_DELETE_DISCUSSION, 'Delete discussions'),
-    Permission('perm_discussion', PERM.PERM_DELETE_DISCUSSION_SELF, 'Delete own discussions'),
-    Permission('perm_discussion', PERM.PERM_REPLY_DISCUSSION, 'Reply discussions'),
-    Permission('perm_discussion', PERM.PERM_ADD_REACTION, 'React to discussion'),
-    Permission('perm_discussion', PERM.PERM_EDIT_DISCUSSION_REPLY_SELF, 'Edit own discussion replies'),
-    Permission('perm_discussion', PERM.PERM_DELETE_DISCUSSION_REPLY, 'Delete discussion replies'),
-    Permission('perm_discussion', PERM.PERM_DELETE_DISCUSSION_REPLY_SELF, 'Delete own discussion replies'),
-    Permission('perm_discussion', PERM.PERM_DELETE_DISCUSSION_REPLY_SELF_DISCUSSION, 'Delete discussion replies of own discussion'),
     Permission('perm_contest', PERM.PERM_VIEW_CONTEST, 'View contests'),
     Permission('perm_contest', PERM.PERM_VIEW_CONTEST_SCOREBOARD, 'View contest scoreboard'),
     Permission('perm_contest', PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD, 'View hidden contest submission status and scoreboard'),
@@ -77,31 +62,6 @@ export const BUILTIN_ROLES = {
     guest: PERM.PERM_BASIC,
     default: PERM.PERM_DEFAULT,
     root: PERM.PERM_ALL,
-};
-
-export const DEFAULT_NODES = {
-    探索: [
-        { pic: 'qa', name: '问答' },
-        { pic: 'share', name: '分享' },
-        { pic: 'solution', name: '题解' },
-    ],
-    Hydro: [
-        { pic: 'hydro', name: 'Hydro' },
-        { name: '团队' },
-        { name: '月赛' },
-        { pic: 'advice', name: '建议' },
-    ],
-    泛: [
-        { name: '数学' },
-        { name: '编程' },
-        { name: 'C' },
-        { name: 'C++' },
-        { name: 'Java' },
-        { name: 'PHP' },
-        { name: 'Python' },
-        { name: 'Rust' },
-        { name: 'ACM' },
-    ],
 };
 
 export const CATEGORIES = {
@@ -269,7 +229,6 @@ global.Hydro.model.builtin = {
     PRIV,
     LEVELS,
     BUILTIN_ROLES,
-    DEFAULT_NODES,
     CATEGORIES,
     STATUS,
     STATUS_TEXTS,

@@ -196,12 +196,6 @@ export function apply(ctx: Context, config: ReturnType<typeof Config>) {
   ctx.Route('set_legacy', '/legacy', LegacyModeHandler);
   ctx.Route('markdown', '/markdown', MarkdownHandler);
   ctx.Route('media', '/media', RichMediaHandler);
-  ctx.on('handler/after/DiscussionRaw', async (that) => {
-    if (that.args.render && that.response.type === 'text/markdown') {
-      that.response.type = 'text/html';
-      that.response.body = await markdown.render(that.response.body);
-    }
-  });
   ctx.on('handler/after', async (that) => {
     that.UiContext.SWConfig = {
       preload: config.serviceWorker.preload,

@@ -36,6 +36,8 @@ describe('App', () => {
     }
     it('GET /homework', () => agent.get('/homework').expect(404));
     it('GET /training', () => agent.get('/training').expect(404));
+    it('GET /discuss', () => agent.get('/discuss').expect(404));
+    it('GET /discuss/problem/1', () => agent.get('/discuss/problem/1').expect(404));
 
     it('API user', async () => {
         await agent.get('/api/user?args={"id":1}&projection=uname').expect({ uname: 'Hydro' });

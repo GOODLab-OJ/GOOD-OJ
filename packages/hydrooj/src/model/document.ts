@@ -4,8 +4,7 @@ import {
 } from 'mongodb';
 import { Context } from '../context';
 import {
-    Content, ContestClarificationDoc, ContestPrintDoc, ContestStatusDoc,
-    DiscussionDoc, DiscussionReplyDoc, ProblemDoc, ProblemStatusDoc,
+    Content, ContestClarificationDoc, ContestPrintDoc, ContestStatusDoc, ProblemDoc, ProblemStatusDoc,
     Tdoc, TrainingDoc, TrainingStatusDoc,
 } from '../interface';
 import bus from '../service/bus';
@@ -22,9 +21,6 @@ export const collStatus = db.collection('document.status');
 export const TYPE_PROBLEM = 10 as const;
 export const TYPE_PROBLEM_SOLUTION = 11 as const;
 export const TYPE_PROBLEM_LIST = 12 as const;
-export const TYPE_DISCUSSION_NODE = 20 as const;
-export const TYPE_DISCUSSION = 21 as const;
-export const TYPE_DISCUSSION_REPLY = 22 as const;
 export const TYPE_CONTEST = 30 as const;
 export const TYPE_CONTEST_CLARIFICATION = 31 as const;
 export const TYPE_CONTEST_PRINT = 32 as const;
@@ -34,9 +30,6 @@ export interface DocType {
     [TYPE_PROBLEM]: ProblemDoc;
     [TYPE_PROBLEM_SOLUTION]: any;
     [TYPE_PROBLEM_LIST]: any;
-    [TYPE_DISCUSSION_NODE]: any;
-    [TYPE_DISCUSSION]: DiscussionDoc;
-    [TYPE_DISCUSSION_REPLY]: DiscussionReplyDoc;
     [TYPE_CONTEST]: Tdoc;
     [TYPE_CONTEST_PRINT]: ContestPrintDoc;
     [TYPE_CONTEST_CLARIFICATION]: ContestClarificationDoc;
@@ -422,7 +415,6 @@ export async function apply(ctx: Context) {
         collStatus.deleteMany({ domainId }),
     ]));
     await ctx.db.clearIndexes(coll, ['tag', 'hidden']);
-    const onlyFor = (docType: number) => ({ partialFilterExpression: { docType } });
     await ctx.db.ensureIndexes(
         coll,
         { key: { domainId: 1, docType: 1, docId: 1 }, name: 'basic', unique: true },
@@ -432,9 +424,6 @@ export async function apply(ctx: Context) {
         { key: { domainId: 1, docType: 1, sort: 1, docId: 1 }, name: 'sort' },
         // For problem solution
         { key: { domainId: 1, docType: 1, parentType: 1, parentId: 1, vote: -1, docId: -1 }, name: 'solution', sparse: true },
-        // For discussion
-        { key: { docType: 1, domainId: 1, hidden: 1, pin: -1, docId: -1 }, name: 'discussionSort', ...onlyFor(TYPE_DISCUSSION) },
-        { key: { docType: 1, domainId: 1, hidden: 1, parentType: 1, parentId: 1, pin: -1, docId: -1 }, name: 'discussionNodeSort', sparse: true },
         // Hidden doc
         { key: { domainId: 1, docType: 1, hidden: 1, docId: -1 }, name: 'hiddenDoc', sparse: true },
         // For contest
@@ -491,9 +480,6 @@ global.Hydro.model.document = {
     TYPE_CONTEST,
     TYPE_CONTEST_CLARIFICATION,
     TYPE_CONTEST_PRINT,
-    TYPE_DISCUSSION,
-    TYPE_DISCUSSION_NODE,
-    TYPE_DISCUSSION_REPLY,
     TYPE_PROBLEM,
     TYPE_PROBLEM_LIST,
     TYPE_PROBLEM_SOLUTION,

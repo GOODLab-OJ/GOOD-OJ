@@ -5,7 +5,7 @@ import type { ConnectionHandler, Handler } from '@hydrooj/framework';
 import pm2 from '@hydrooj/utils/lib/locate-pm2';
 import { Context } from '../context';
 import type {
-    BaseUserDict, ContestBalloonDoc, DiscussionDoc, DomainDoc, FileInfo,
+    BaseUserDict, ContestBalloonDoc, DomainDoc, FileInfo,
     MessageDoc, ProblemDict, ProblemDoc, RecordDoc,
     ScoreboardRow, Tdoc, TrainingDoc, User,
 } from '../interface';
@@ -62,9 +62,6 @@ export interface EventMap {
         domainId: string, docType: T, docId: DocType[T],
         $set: any, $unset: OnlyFieldsOfType<DocType[T], any, true | '' | 1>,
     ) => VoidReturn;
-
-    'discussion/before-add': (payload: Partial<DiscussionDoc>) => VoidReturn;
-    'discussion/add': (payload: Partial<DiscussionDoc>) => VoidReturn;
 
     'problem/before-add': (domainId: string, content: string, owner: number, docId: number, doc: Partial<ProblemDoc>) => VoidReturn;
     'problem/add': (doc: Partial<ProblemDoc>, docId: number) => VoidReturn;

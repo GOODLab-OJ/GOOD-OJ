@@ -9,7 +9,6 @@ import { buildContent } from './lib/content';
 import { Logger } from './logger';
 import { PERM, PRIV, STATUS } from './model/builtin';
 import * as contest from './model/contest';
-import * as discussion from './model/discussion';
 import * as document from './model/document';
 import domain from './model/domain';
 import MessageModel from './model/message';
@@ -186,7 +185,7 @@ export const coreScripts: MigrationScript[] = [
             await system.set('hydrooj.homepage', yaml.dump([
                 { width: 9, bulletin: true, ...data },
                 {
-                    width: 3, hitokoto: true, starred_problems: 50, discussion_nodes: true, suggestion: true,
+                    width: 3, hitokoto: true, starred_problems: 50, suggestion: true,
                 },
             ]));
         }
@@ -339,7 +338,6 @@ export const coreScripts: MigrationScript[] = [
         return true;
     },
     async function _73_74() {
-        await db.collection('document').updateMany({ docType: document.TYPE_DISCUSSION }, { $unset: { sort: '' } });
         await ScheduleModel.deleteMany({ subType: 'discussion.sort' });
         return true;
     },
@@ -389,10 +387,7 @@ export const coreScripts: MigrationScript[] = [
             await problem.edit(pdoc.domainId, pdoc.docId, { data: pdoc.data });
         });
     },
-    async function _77_78() {
-        await document.coll.updateMany({ docType: document.TYPE_DISCUSSION }, { $set: { hidden: false } });
-        return true;
-    },
+    null,
     async function _78_79() {
         const t = await document.collStatus.find({
             docType: document.TYPE_CONTEST, journal: { $elemMatch: { rid: null } },
@@ -408,18 +403,7 @@ export const coreScripts: MigrationScript[] = [
             if (contest.isDone(tdoc)) await contest.unlockScoreboard(tdoc.domainId, tdoc.docId);
         });
     },
-    async function _79_80() {
-        return await iterateAllDomain(async ({ _id }) => {
-            const cursor = discussion.getMulti(_id, { parentType: document.TYPE_CONTEST });
-            for await (const ddoc of cursor) {
-                try {
-                    await contest.get(_id, ddoc.parentId as ObjectId);
-                } catch (e) {
-                    await discussion.del(_id, ddoc.docId);
-                }
-            }
-        });
-    },
+    null,
     async function _80_81() {
         await document.coll.updateMany({ docType: document.TYPE_TRAINING, pin: false }, { $set: { pin: 0 } });
         await document.coll.updateMany({ docType: document.TYPE_TRAINING, pin: true }, { $set: { pin: 1 } });
@@ -454,20 +438,7 @@ export const coreScripts: MigrationScript[] = [
         }
         return true;
     },
-    async function _84_85() {
-        return await iterateAllDomain(async ({ _id }) => {
-            const cursor = discussion.getMulti(_id, { parentType: document.TYPE_CONTEST });
-            for await (const ddoc of cursor) {
-                const parentId = new ObjectId(ddoc.parentId as string);
-                await discussion.edit(_id, ddoc.docId, { parentId });
-                try {
-                    await contest.get(_id, parentId);
-                } catch (e) {
-                    await discussion.del(_id, ddoc.docId);
-                }
-            }
-        });
-    },
+    null,
     null,
     async function _86_87() {
         logger.info('Removing unused files...');
@@ -613,10 +584,7 @@ export const coreScripts: MigrationScript[] = [
         });
         return true;
     },
-    async function _94_95() {
-        await discussion.coll.deleteMany({ content: { $not: { $type: 'string' } } });
-        return true;
-    },
+    null,
     null,
     async function _96_97() {
         const files = await StorageModel.list('contest/', true);

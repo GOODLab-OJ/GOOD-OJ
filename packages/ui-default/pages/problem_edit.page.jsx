@@ -148,7 +148,7 @@ export default new NamedPage(['problem_create', 'problem_edit'], () => {
         Notification.error(e.message);
       });
     }
-    return confirm(i18n('Confirm deleting this problem? Its files, submissions, discussions and solutions will be deleted as well.')).then((yes) => {
+    return confirm(i18n('Confirm deleting this problem? Its files, submissions and solutions will be deleted as well.')).then((yes) => {
       if (!yes) return;
       confirmed = true;
       ev.target.click();

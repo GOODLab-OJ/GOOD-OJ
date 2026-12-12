@@ -3,7 +3,7 @@ import path from 'path';
 import mariadb from 'mariadb';
 import TurndownService from 'turndown';
 import {
-    _, buildContent, ContestModel, DiscussionModel, DocumentModel, DomainModel, fs, moment, noop, NotFoundError, ObjectId, postJudge, ProblemModel,
+    _, buildContent, ContestModel, DomainModel, fs, moment, noop, NotFoundError, ObjectId, postJudge, ProblemModel,
     RecordDoc, RecordModel, SolutionModel, STATUS, StorageModel, SystemModel, Time, UserModel,
 } from 'hydrooj';
 
@@ -431,83 +431,6 @@ memory: ${pdoc.memory_limit}m
         }
         report({ message: `contest finished, ${contestsToRemove.length} contests skipped (from removed groups)` });
     }
-
-    /*
-        +------------+--------------+------+-----+---------+----------------+
-        | Field      | Type         | Null | Key | Default | Extra          |
-        +------------+--------------+------+-----+---------+----------------+
-        | id         | int          | NO   | PRI | NULL    | auto_increment |
-        | parent_id  | int          | YES  | MUL | 0       |                |
-        | title      | varchar(255) | YES  |     | NULL    |                |
-        | created_by | int          | NO   | MUL | NULL    |                |
-        | content    | text         | YES  |     | NULL    |                |
-        | created_at | datetime     | NO   |     | NULL    |                |
-        | updated_at | datetime     | NO   |     | NULL    |                |
-        | status     | smallint     | NO   |     | 0       |                |
-        | entity     | varchar(32)  | YES  | MUL | NULL    |                |
-        | entity_id  | int          | YES  | MUL | NULL    |                |
-        +------------+--------------+------+-----+---------+----------------+
-    */
-    const ddocs = await query('SELECT * FROM `discuss` WHERE `parent_id` = 0 AND `status` > 0');
-    const discussRoots: Record<number, ObjectId> = {};
-    const discussMap: Record<number, ObjectId> = {};
-    const discussionsToRemove = [];
-    for (const ddoc of ddocs) {
-        const _id = Time.getObjectID(ddoc.created_at, false);
-        const parentType = {
-            problem: DocumentModel.TYPE_PROBLEM,
-            contest: DocumentModel.TYPE_CONTEST,
-            news: DocumentModel.TYPE_DISCUSSION_NODE,
-        }[ddoc.entity];
-        if (parentType === DocumentModel.TYPE_CONTEST && contestsToRemove.includes(ddoc.entity_id)) {
-            discussionsToRemove.push(ddoc.id);
-            continue;
-        }
-        const parentId = ddoc.entity === 'news' ? 'News'
-            : ddoc.entity_id === 'problem' ? pidMap[ddoc.entity_id] : new ObjectId(tidMap[ddoc.entity_id]);
-        if (!parentId) continue;
-        const payload = {
-            _id,
-            domainId,
-            content: ddoc.content,
-            owner: uidMap[ddoc.created_by] || 1,
-            editor: uidMap[ddoc.created_by] || 1,
-            parentType,
-            parentId,
-            title: ddoc.title,
-            ip: '127.0.0.1',
-            nReply: 0,
-            highlight: false,
-            pin: false,
-            updateAt: ddoc.updated_at || ddoc.created_at,
-            views: 0,
-            sort: 100,
-            hidden: ddoc.status === 2,
-            docType: DocumentModel.TYPE_DISCUSSION,
-            docId: _id,
-        };
-        await Promise.all([
-            DocumentModel.coll.insertOne(payload),
-            DiscussionModel.coll.insertOne({
-                domainId, docId: payload.docId, content: ddoc.content, uid: uidMap[ddoc.created_by] || 1, ip: '127.0.0.1', time: ddoc.created_at,
-            }),
-        ]);
-        discussRoots[ddoc.id] = payload.docId;
-        discussMap[ddoc.id] = payload.docId;
-    }
-    const drdocs = await query('SELECT * FROM `discuss` WHERE `parent_id` > 0 AND `status` > 0');
-    for (const drdoc of drdocs) {
-        if (discussionsToRemove.includes(drdoc.parent_id)) {
-            discussionsToRemove.push(drdoc.id);
-            continue;
-        }
-        const drid = await DiscussionModel.addReply(
-            domainId, discussRoots[drdoc.parent_id], uidMap[drdoc.created_by] || 1,
-            `${drdoc.title}\n${drdoc.content}`, '127.0.0.1',
-        );
-        discussRoots[drdoc.id] = drid;
-    }
-    report({ message: `discuss finished, ${discussionsToRemove.length} discussions skipped (from removed contests)` });
 
     /*
         +-------------+------------------+------+-----+---------+----------------+

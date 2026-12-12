@@ -3,7 +3,7 @@
 import mongodb, { Db, FindCursor } from 'mongodb';
 import {
     db as dst,
-    DiscussionModel, DiscussionTailReplyDoc, DocumentModel,
+    DiscussionTailReplyDoc, DocumentModel,
     ProblemModel, RecordDoc, SystemModel, TestCase, TrainingNode,
 } from 'hydrooj';
 
@@ -274,8 +274,8 @@ type CursorGetter = (s: Db) => FindCursor<any>;
 
 const cursor: NodeJS.Dict<CursorGetter> = {
     user: (s) => s.collection('user').find(),
-    document: (s) => s.collection('document').find({ doc_type: { $ne: 20 } }),
-    'document.status': (s) => s.collection('document.status').find(),
+    document: (s) => s.collection('document').find({ doc_type: { $nin: [20, 21, 22] } }),
+    'document.status': (s) => s.collection('document.status').find({ doc_type: { $nin: [20, 21, 22] } }),
     'domain.user': (s) => s.collection('domain.user').find(),
     record: (s) => s.collection('record').find(),
     domain: (s) => s.collection('domain').find(),
@@ -283,35 +283,6 @@ const cursor: NodeJS.Dict<CursorGetter> = {
     'fs.chunks': (s) => s.collection('fs.chunks').find(),
     file: (s) => s.collection('fs.files').find(),
 };
-
-async function discussionNode(src: Db, report: Report) {
-    const count = await src.collection('document').countDocuments({ doc_type: 20 });
-    await report({ progress: 1, message: `discussion.node: ${count}` });
-    const total = Math.floor(count / 5);
-    for (let i = 0; i <= total; i++) {
-        const docs = await src.collection('document')
-            .find({ doc_type: 20 }).skip(i * 5).limit(5)
-            .toArray();
-        for (const doc of docs) {
-            const t = [];
-            for (const item of doc.content || []) {
-                const category = item[0];
-                const nodes = item[1];
-                for (const node of nodes || []) {
-                    if (node.pic) {
-                        t.push(DiscussionModel.addNode(
-                            doc.domain_id, node.name, category, { pic: node.pic },
-                        ));
-                    } else {
-                        t.push(DiscussionModel.addNode(doc.domain_id, node.name, category, {}));
-                    }
-                }
-            }
-            await Promise.all(t).catch((e) => e);
-        }
-        await report({ progress: Math.round(100 * ((i + 1) / (total + 1))) });
-    }
-}
 
 function addSpace(content: string) {
     const lines = content.split('\r\n');
@@ -513,7 +484,6 @@ export async function run({
     const d = ['domain', 'user', 'document', 'document.status', 'domain.user', 'record', 'file'];
     for (const i of d) await task(i, src, report);
     await fixProblem(report);
-    await discussionNode(src, report);
     await message(src, report);
     await removeInvalidPid(report);
     await global.Hydro.model.system.set('db.ver', 1);

@@ -7,7 +7,6 @@ import { i18n, request } from 'vj/utils';
 const page = new NamedPage([
   'problem_create', 'problem_edit', 'problem_solution', 'problem_submit',
   'problem_config', 'problem_statistics', 'problem_files', 'problem_detail',
-  'discussion_node', 'discussion_detail',
 ], () => {
   $(document).on('click', '[name="problem-sidebar__show-category"]', (ev) => {
     $(ev.currentTarget).hide();

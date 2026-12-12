@@ -66,7 +66,6 @@ class DataReportHandler extends Handler {
             domainCount: payload.domainCount,
             userCount: payload.userCount,
             problemCount: payload.problemCount,
-            discussionCount: payload.discussionCount,
             recordCount: payload.recordCount,
             sandbox: payload.sandbox,
             dbVersion: payload.dbVersion,
