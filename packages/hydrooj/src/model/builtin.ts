@@ -46,7 +46,6 @@ export const PERMS = [
     Permission('perm_contest', PERM.PERM_EDIT_CONTEST, 'Edit any contests'),
     Permission('perm_contest', PERM.PERM_EDIT_CONTEST_SELF, 'Edit own contests'),
     Permission('perm_contest', PERM.PERM_VIEW_HIDDEN_CONTEST, 'View all contests'),
-    Permission('perm_ranking', PERM.PERM_VIEW_RANKING, 'View ranking'),
 ];
 
 export const PERMS_BY_FAMILY = {};

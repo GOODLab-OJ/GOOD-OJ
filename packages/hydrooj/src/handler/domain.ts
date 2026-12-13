@@ -16,26 +16,9 @@ import { DOMAIN_SETTINGS, DOMAIN_SETTINGS_BY_KEY } from '../model/setting';
 import system from '../model/system';
 import user from '../model/user';
 import {
-    Handler, Mutation, param, post, Query, query, requireSudo, Types,
+    Handler, Mutation, param, post, Query, requireSudo, Types,
 } from '../service/server';
 import { log2 } from '../utils';
-
-class DomainRankHandler extends Handler {
-    @query('page', Types.PositiveInt, true)
-    async get(domainId: string, page = 1) {
-        const [dudocs, upcount, ucount] = await this.paginate(
-            domain.getMultiUserInDomain(domainId, { uid: { $gt: 1 }, rp: { $gt: 0 }, join: true }).sort({ rp: -1 }),
-            page,
-            'ranking',
-        );
-        const udict = await user.getList(domainId, dudocs.map((dudoc) => dudoc.uid));
-        const udocs = dudocs.map((i) => udict[i.uid]);
-        this.response.template = 'ranking.html';
-        this.response.body = {
-            udocs, upcount, ucount, page,
-        };
-    }
-}
 
 class ManageHandler extends Handler {
     async prepare({ domainId }) {
@@ -461,7 +444,6 @@ declare module '@hydrooj/framework' {
 }
 
 export async function apply(ctx: Context) {
-    ctx.Route('ranking', '/ranking', DomainRankHandler, PERM.PERM_VIEW_RANKING);
     ctx.Route('domain_dashboard', '/domain/dashboard', DomainDashboardHandler);
     ctx.Route('domain_edit', '/domain/edit', DomainEditHandler);
     ctx.Route('domain_user', '/domain/user', DomainUserHandler);
