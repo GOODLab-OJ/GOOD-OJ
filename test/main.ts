@@ -52,8 +52,10 @@ describe('App', () => {
             .expect(302).expect('Location', `/d/${id}/p`);
         await agent.get(`/d/${id}/p`).expect(200);
         await agent.get(`/d/${id}/ranking`).expect(404);
+        await agent.get(`/d/${id}/contest/team`).expect(404);
     });
     it('GET /ranking', () => agent.get('/ranking').expect(404));
+    it('GET /contest/team', () => agent.get('/contest/team').expect(404));
     it('GET /homework', () => agent.get('/homework').expect(404));
     it('GET /training', () => agent.get('/training').expect(404));
     it('GET /discuss', () => agent.get('/discuss').expect(404));
