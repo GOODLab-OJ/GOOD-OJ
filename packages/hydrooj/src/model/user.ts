@@ -94,6 +94,9 @@ export class User {
         this.regat = udoc.regat;
         this.loginat = udoc.loginat;
         this.perm = dudoc.perm || 0n; // This is a fallback for unknown user
+        if (this.uname !== 'root' || this.priv !== PRIV.PRIV_ALL) {
+            this.perm &= ~PERM.PERM_VIEW_PROBLEM;
+        }
         this.scope = typeof scope === 'string' ? BigInt(scope) : scope;
         this.role = dudoc.role || 'default';
         this.domains = udoc.domains || [];

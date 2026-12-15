@@ -1062,6 +1062,7 @@ export const ProblemApi = {
             domainId: Schema.string().required(),
         }),
         async (ctx, args) => {
+            ctx.checkPerm(PERM.PERM_VIEW_PROBLEM);
             const pdoc = await problem.get(args.domainId, args.id);
             if (!pdoc) return null;
             if (pdoc.hidden) ctx.checkPerm(PERM.PERM_VIEW_PROBLEM_HIDDEN);
@@ -1080,6 +1081,7 @@ export const ProblemApi = {
             domainId: Schema.string().required(),
         }),
         async (ctx, args) => {
+            ctx.checkPerm(PERM.PERM_VIEW_PROBLEM);
             const pdocs = await problem.getList(args.domainId, args.ids, ctx.user.hasPerm(PERM.PERM_VIEW_PROBLEM_HIDDEN) || ctx.user._id,
                 undefined, undefined, true);
             return args.ids.map((id) => pdocs[+id]).filter((i) => i);
