@@ -89,7 +89,7 @@ async function iterate(
 export async function run({
     host = 'localhost', port = 3306, name = 'jol',
     username, password, domainId, contestType = 'oi',
-    dataDir, uploadDir = '/home/judge/src/web/upload/', rerun = true, randomMail = false,
+    dataDir, uploadDir = '/home/judge/src/web/upload/', rerun = true,
     withContest = true,
 }, report: (data: any) => void) {
     let remoteUsed = false;
@@ -110,7 +110,6 @@ export async function run({
     await SystemModel.set('migrate.lock', 'hustoj');
     /*
         user_id     varchar 20	N	用户id（主键）
-        email       varchar 100	Y	用户E-mail
         submit      int     11	Y	用户提交次数
         solved      int     11	Y	成功次数
         defunct     char    1	N	是否屏蔽（Y/N）
@@ -124,38 +123,30 @@ export async function run({
         school      varchar	100	N	用户所在学校
     */
     const uidMap: Record<string, number> = {};
-    const udocs = await query('SELECT * FROM `users`');
-    const precheck = await UserModel.getMulti({ unameLower: { $in: udocs.map((u) => u.user_id.toLowerCase()) } }).toArray();
+    const udocs = await query('SELECT user_id, submit, defunct, ip, accesstime, password, reg_time, nick, school FROM `users`');
+    const precheck = await UserModel.getMulti({ unameLower: { $in: udocs.map((u) => u.user_id.trim().toLowerCase()) } }).toArray();
     if (precheck.length) throw new Error(`Conflict username: ${precheck.map((u) => u.unameLower).join(', ')}`);
     for (let uidx = 0; uidx < udocs.length; uidx += 1) {
         const udoc = udocs[uidx];
-        if (randomMail) delete udoc.email;
-        let current = await UserModel.getByEmail(domainId, udoc.email || `${udoc.user_id}@hustoj.local`);
-        current ||= await UserModel.getByUname(domainId, udoc.user_id);
-        if (current) {
-            report({ message: `duplicate user with email ${udoc.email}: ${current.uname},${udoc.user_id}` });
-            uidMap[udoc.user_id] = current._id;
-        } else {
-            const uid = await UserModel.create(
-                udoc.email || `${udoc.user_id}@hustoj.local`, udoc.user_id, '',
-                null, udoc.ip, udoc.defunct === 'Y' ? 0 : SystemModel.get('default.priv'),
-            );
-            uidMap[udoc.user_id] = uid;
-            await UserModel.setById(uid, {
-                loginat: udoc.accesstime,
-                regat: udoc.reg_time,
-                hash: udoc.password,
-                salt: udoc.password,
-                school: udoc.school || '',
-                hashType: 'hust',
-            });
-            await DomainModel.setUserInDomain(domainId, uid, {
-                displayName: udoc.nick || '',
-                school: udoc.school || '',
-                nSubmit: udoc.submit,
-                nAccept: 0,
-            });
-        }
+        const uid = await UserModel.create(
+            udoc.user_id, '',
+            undefined, udoc.ip, udoc.defunct === 'Y' ? 0 : SystemModel.get('default.priv'),
+        );
+        uidMap[udoc.user_id] = uid;
+        await UserModel.setById(uid, {
+            loginat: udoc.accesstime,
+            regat: udoc.reg_time,
+            hash: udoc.password,
+            salt: udoc.password,
+            school: udoc.school || '',
+            hashType: 'hust',
+        });
+        await DomainModel.setUserInDomain(domainId, uid, {
+            displayName: udoc.nick || '',
+            school: udoc.school || '',
+            nSubmit: udoc.submit,
+            nAccept: 0,
+        });
 
         if (uidx % 100 === 0) {
             const progress = Math.round(((uidx + 1) / udocs.length) * 100);

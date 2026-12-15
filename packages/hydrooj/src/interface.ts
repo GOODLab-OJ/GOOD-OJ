@@ -23,12 +23,6 @@ export interface System {
 }
 
 export interface SystemKeys {
-    'smtp.user': string;
-    'smtp.from': string;
-    'smtp.pass': string;
-    'smtp.host': string;
-    'smtp.port': number;
-    'smtp.secure': boolean;
     installid: string;
     'server.name': string;
     'server.url': string;
@@ -78,8 +72,6 @@ export interface Authenticator {
 
 export interface Udoc extends Record<string, any> {
     _id: number;
-    mail: string;
-    mailLower: string;
     uname: string;
     unameLower: string;
     salt: string;
@@ -94,8 +86,6 @@ export interface Udoc extends Record<string, any> {
 
 export interface VUdoc extends Record<string, any> {
     _id: number;
-    mail: string;
-    mailLower: string;
     uname: string;
     unameLower: string;
     salt: '';
@@ -130,7 +120,6 @@ export type Udict = Record<number, User>;
 export interface BaseUser {
     _id: number;
     uname: string;
-    mail: string;
     avatar: string;
     school?: string;
     displayName?: string;
@@ -234,7 +223,7 @@ export interface RecordStatDoc {
 }
 
 export interface ScoreboardNode {
-    type: 'string' | 'rank' | 'user' | 'email' | 'record' | 'records' | 'problem' | 'solved' | 'time' | 'total_score';
+    type: 'string' | 'rank' | 'user' | 'record' | 'records' | 'problem' | 'solved' | 'time' | 'total_score';
     value: string; // 显示分数
     raw?: any;
     score?: number; // 原始分数（100，不含赛制加成）
@@ -323,7 +312,6 @@ export interface MessageDoc {
 export interface BlacklistDoc {
     /**
      * @example ip:1.1.1.1
-     * @example mail:foo.com
      */
     _id: string;
     expireAt: Date;

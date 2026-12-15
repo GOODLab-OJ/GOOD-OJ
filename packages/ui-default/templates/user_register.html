@@ -6,14 +6,26 @@
     <form method="POST" captcha>
       <div class="row"><div class="columns">
         <label class="inverse material textbox">
-          {{ _('Email') }}
-          <input name="mail" type="text" autofocus>
+          {{ _('Username') }}
+          <input name="uname" type="text" autocomplete="username" autofocus required>
+        </label>
+      </div></div>
+      <div class="row"><div class="columns">
+        <label class="inverse material textbox">
+          {{ _('Password') }}
+          <input name="password" type="password" autocomplete="new-password" required>
+        </label>
+      </div></div>
+      <div class="row"><div class="columns">
+        <label class="inverse material textbox">
+          {{ _('Repeat Password') }}
+          <input name="verifyPassword" type="password" autocomplete="new-password" required>
         </label>
       </div></div>
       <div class="row"><div class="columns">
         <div class="text-center">
           {{ captcha|safe }}
-          <input id="submit" type="submit" value="{{ _('Send Verification Email') }}" class="inverse expanded rounded primary button">
+          <input id="submit" type="submit" value="{{ _('Sign Up') }}" class="inverse expanded rounded primary button">
         </div>
       </div></div>
     </form>

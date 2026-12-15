@@ -95,7 +95,7 @@ async function iterate(
 export async function run({
     host = 'localhost', port = 3306, name = 'jnoj',
     username, password, domainId, dataDir = '/www/jnoj/jnoj/judge/data/',
-    uploadDir = '/www/jnoj/jnoj/web/uploads/', rerun = true, randomMail = false,
+    uploadDir = '/www/jnoj/jnoj/web/uploads/', rerun = true,
     withContest = true, keepGroups = '', hideExtraGroup = false,
 }, report: (data: any) => void) {
     const _keepGroups = keepGroups.split(',').map((i) => i.trim());
@@ -124,14 +124,12 @@ export async function run({
         | auth_key             | varchar(32)  | NO   |     | NULL    |                |
         | password_hash        | varchar(128) | NO   |     | NULL    |                |
         | password_reset_token | varchar(255) | YES  |     | NULL    |                |
-        | email                | varchar(255) | NO   | UNI | NULL    |                |
         | status               | smallint     | NO   |     | 10      |                |
         | role                 | smallint     | NO   |     | 10      |                |
         | language             | smallint     | NO   |     | 1       |                |
         | created_at           | datetime     | NO   |     | NULL    |                |
         | updated_at           | datetime     | YES  |     | NULL    |                |
         | rating               | int          | YES  |     | NULL    |                |
-        | is_verify_email      | smallint     | NO   |     | 0       |                |
         | verification_token   | varchar(255) | NO   |     |         |                |
         +----------------------+--------------+------+-----+---------+----------------+
         User Profile
@@ -151,8 +149,8 @@ export async function run({
         +----------------+--------------+------+-----+---------+-------+
     */
     const uidMap: Record<string, number> = {};
-    const udocs = await query('SELECT * FROM `user`');
-    const precheck = await UserModel.getMulti({ unameLower: { $in: udocs.map((u) => u.username.toLowerCase()) } }).toArray();
+    const udocs = await query('SELECT id, username, password_hash, status, role, created_at, updated_at FROM `user`');
+    const precheck = await UserModel.getMulti({ unameLower: { $in: udocs.map((u) => u.username.trim().toLowerCase()) } }).toArray();
     if (precheck.length) throw new Error(`Conflict username: ${precheck.map((u) => u.unameLower).join(', ')}`);
     const originalRole = await DomainModel.getRoles(domainId);
     if (!originalRole.find((i) => i._id === 'vip')) {
@@ -161,32 +159,24 @@ export async function run({
     }
     for (let uidx = 0; uidx < udocs.length; uidx += 1) {
         const udoc = udocs[uidx];
-        if (randomMail) delete udoc.email;
-        let current = await UserModel.getByEmail(domainId, udoc.email || `${udoc.username}@jnoj.local`);
-        current ||= await UserModel.getByUname(domainId, udoc.username);
-        if (current) {
-            report({ message: `duplicate user with email ${udoc.email}: ${current.uname},${udoc.username}` });
-            uidMap[udoc.id] = current._id;
-        } else {
-            const uid = await UserModel.create(
-                udoc.email || `${udoc.username}@jnoj.local`, udoc.username, '',
-                null, '127.0.0.1', udoc.status === 10 ? SystemModel.get('default.priv') : 0,
-            );
-            uidMap[udoc.id] = uid;
-            await UserModel.setById(uid, {
-                loginat: udoc.updated_at,
-                regat: udoc.created_at,
-                hash: udoc.password_hash,
-                salt: udoc.password_hash,
-                hashType: 'jnoj',
-            });
-            await DomainModel.setUserInDomain(domainId, uid, {
-                nSubmit: 0,
-                nAccept: 0,
-            });
-            if ([20, 30].includes(udoc.role)) {
-                await DomainModel.setUserRole(domainId, uid, udoc.role === 20 ? 'vip' : 'root');
-            }
+        const uid = await UserModel.create(
+            udoc.username, '',
+            undefined, '127.0.0.1', udoc.status === 10 ? SystemModel.get('default.priv') : 0,
+        );
+        uidMap[udoc.id] = uid;
+        await UserModel.setById(uid, {
+            loginat: udoc.updated_at,
+            regat: udoc.created_at,
+            hash: udoc.password_hash,
+            salt: udoc.password_hash,
+            hashType: 'jnoj',
+        });
+        await DomainModel.setUserInDomain(domainId, uid, {
+            nSubmit: 0,
+            nAccept: 0,
+        });
+        if ([20, 30].includes(udoc.role)) {
+            await DomainModel.setUserRole(domainId, uid, udoc.role === 20 ? 'vip' : 'root');
         }
 
         if (uidx % 100 === 0) {

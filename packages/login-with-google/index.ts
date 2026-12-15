@@ -61,7 +61,6 @@ export default class GoogleOAuthService extends Service {
                 this.response.redirect = s.redirect;
                 return {
                     _id: payload.sub.toString(),
-                    email: payload.email,
                     uname: [`${payload.given_name} ${payload.family_name}`, payload.name],
                     ...(payload.locale ? { viewLang: payload.locale.replace('-', '_') } : {}),
                 };
@@ -69,7 +68,7 @@ export default class GoogleOAuthService extends Service {
             get: async function get(this: Handler) {
                 const [state] = await TokenModel.add(TokenModel.TYPE_OAUTH, 600, { redirect: this.request.referer });
                 const url = SystemModel.get('server.url');
-                const scope = encodeURIComponent('https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile');
+                const scope = encodeURIComponent('openid profile');
                 // eslint-disable-next-line max-len
                 this.response.redirect = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${config.id}&response_type=code&redirect_uri=${url}oauth/google/callback&scope=${scope}&state=${state}`;
             },

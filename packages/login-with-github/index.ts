@@ -1,5 +1,5 @@
 import {
-    Context, ForbiddenError, Handler, Schema, Service, superagent, SystemModel,
+    Context, Handler, Schema, Service, superagent, SystemModel,
     TokenModel, UserFacingError, ValidationError,
 } from 'hydrooj';
 
@@ -48,27 +48,16 @@ export default class LoginWithGithubService extends Service {
                     .set('Authorization', `token ${t}`);
                 const ret = {
                     _id: userInfo.body.id.toString(),
-                    email: userInfo.body.email,
                     bio: userInfo.body.bio,
                     uname: [userInfo.body.name, userInfo.body.login].filter((i) => i),
                     avatar: `github:${userInfo.body.login}`,
                 };
-                if (!ret.email) {
-                    const emailInfo = await superagent.get(`${config.endpoint ? `${config.endpoint}/api` : 'https://api.github.com'}/user/emails`)
-                        .set('User-Agent', 'Hydro-OAuth')
-                        .set('Accept', 'application/vnd.github.v3+json')
-                        .set('Authorization', `token ${t}`);
-                    if (emailInfo.body.length) {
-                        ret.email = emailInfo.body.find((e) => e.primary && e.verified).email;
-                    }
-                }
                 await TokenModel.del(s._id, TokenModel.TYPE_OAUTH);
-                if (!ret.email) throw new ForbiddenError("You don't have a verified email.");
                 return ret;
             },
             get: async function get(this: Handler) {
                 const [state] = await TokenModel.add(TokenModel.TYPE_OAUTH, 600, { redirect: this.request.referer });
-                this.response.redirect = `https://github.com/login/oauth/authorize?client_id=${config.id}&state=${state}&scope=read:user,user:email`;
+                this.response.redirect = `https://github.com/login/oauth/authorize?client_id=${config.id}&state=${state}&scope=read:user`;
             },
         });
         ctx.i18n.load('zh', {

@@ -48,8 +48,7 @@ export class RecordListHandler extends ContestDetailBaseHandler {
         if (full) uidOrName = this.user._id.toString();
         if (uidOrName) {
             const udoc = await user.getById(domainId, +uidOrName)
-                || await user.getByUname(domainId, uidOrName)
-                || await user.getByEmail(domainId, uidOrName);
+                || await user.getByUname(domainId, uidOrName);
             if (udoc) q.uid = udoc._id;
             else invalid = true;
         }

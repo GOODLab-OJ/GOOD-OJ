@@ -162,7 +162,7 @@ class DomainModel {
         }
         if (!uid.length) return undefined;
         const affected = await UserModel.getMulti({ _id: { $in: uid } })
-            .project<{ _id: number, mail: string, uname: string }>({ mail: 1, uname: 1 })
+            .project<{ _id: number, uname: string }>({ _id: 1, uname: 1 })
             .toArray();
         for (const udoc of affected) deleteUserCache(udoc);
         return await collUser.bulkWrite([...new Set(uid)].map((id) => ({

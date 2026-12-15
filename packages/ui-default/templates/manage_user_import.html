@@ -8,6 +8,18 @@
   <div class="section__body">
     {{ noscript_note.render() }}
     <pre name="messages"></pre>
+
+    <blockquote class="note">
+      <p><strong>批量导入用户说明</strong></p>
+      <p>每行填写一个用户，各列使用英文逗号或制表符分隔。</p>
+      <p>导入格式：用户名，密码，显示名（可选），附加信息（可选）</p>
+      <p>可以直接复制 Excel 中的数据，不要包含表头。</p>
+      <p><strong>示例：</strong></p>
+      <pre>20260001,Abc12345,张三
+20260002,Def67890,李四</pre>
+      <p>用户名不能重复，密码至少为 6 位。请先点击预览，确认无误后再递交。</p>
+    </blockquote>
+
     {{ form.form_textarea({
         columns:null,
         label:'Users',

@@ -3,7 +3,7 @@ import mariadb from 'mariadb';
 import {
     buildContent, ContestModel, DomainModel,
     fs, noop, NotFoundError, ObjectId, PERM, postJudge, ProblemModel, RecordDoc, RecordModel,
-    STATUS, SystemModel, Time, UserModel, yaml,
+    STATUS, Time, UserModel, yaml,
 } from 'hydrooj';
 
 const contentTypeMap = {
@@ -74,7 +74,7 @@ const langMap = {
 export async function run({
     host = 'localhost', port = 3306, name = 'syzoj',
     username, password, domainId, dataDir,
-    rerun = true, randomMail = 'never',
+    rerun = true,
 }, report: (data: any) => void) {
     const src = await mariadb.createConnection({
         host,
@@ -93,7 +93,6 @@ export async function run({
     /*
         `id` int NOT NULL AUTO_INCREMENT, 用户id（主键）
         `username` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL, 用户名
-        `email` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL, 用户E-mail
         `password` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL, 密码
         `nickname` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL, 昵称
         `nameplate` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
@@ -102,53 +101,45 @@ export async function run({
         `submit_num` int NULL DEFAULT NULL, 提交数量
         `is_admin` tinyint NULL DEFAULT NULL, 是否为管理员
         `is_show` tinyint NULL DEFAULT NULL, 是否公开信息
-        `public_email` tinyint NULL DEFAULT 1, 是否公开E-mail
         `prefer_formatted_code` tinyint NULL DEFAULT 1, 是否使用格式化代码
         `sex` int NULL DEFAULT NULL, 性别
         `rating` int NULL DEFAULT NULL,
         `register_time` int NULL DEFAULT NULL, 注册时间
     */
     const uidMap: Record<string, number> = {};
-    const superAdmin = [];
-    const udocs = await query('SELECT * FROM `user`');
-    report({ message: udocs.map((u) => u.username.toLowerCase()) });
-    const precheck = await UserModel.getMulti({ unameLower: { $in: udocs.map((u) => u.username.toLowerCase()) } }).toArray();
+    const superAdmin: number[] = [];
+    const udocs = await query(
+        'SELECT id, username, password, nickname, information, ac_num, submit_num, '
+        + 'is_admin, sex, register_time FROM `user`',
+    );
+    const names = new Set<string>();
+    for (const udoc of udocs) {
+        const normalizedUsername = udoc.username?.trim().toLowerCase();
+        if (!normalizedUsername || names.has(normalizedUsername)) throw new Error(`Invalid or duplicate username: ${udoc.username}`);
+        names.add(normalizedUsername);
+    }
+    const precheck = await UserModel.getMulti({ unameLower: { $in: [...names] } }).toArray();
     if (precheck.length) throw new Error(`Conflict username: ${precheck.map((u) => u.unameLower).join(', ')}`);
     for (const udoc of udocs) {
-        if (randomMail === 'always' || !udoc.email.includes('@')) delete udoc.email;
-        let current = await UserModel.getByEmail(domainId, udoc.email || `${udoc.username}@syzoj.local`);
-        current ||= await UserModel.getByUname(domainId, udoc.username);
-        if (current && randomMail === 'needed') {
-            delete udoc.email;
-            current = await UserModel.getByEmail(domainId, udoc.email || `${udoc.username}@syzoj.local`);
-        }
-        if (current) {
-            report({ message: `duplicate user with email ${udoc.email}: ${current.uname},${udoc.username}` });
-            uidMap[udoc.id] = current._id;
-        } else {
-            const uid = await UserModel.create(
-                udoc.email || `${udoc.username}@syzoj.local`, udoc.username, '',
-                null, udoc.ip, SystemModel.get('default.priv'),
-            );
-            if (udoc.is_admin) {
-                await UserModel.setSuperAdmin(uid);
-                superAdmin.push(uid);
-            }
-            uidMap[udoc.id] = uid;
-            await UserModel.setById(uid, {
-                regat: new Date(udoc.register_time * 1000),
-                hash: udoc.password,
-                salt: udoc.password,
-                hashType: 'syzoj',
-                bio: udoc.information || '',
-                gender: sexMap[udoc.sex] || 3,
-            });
-            await DomainModel.setUserInDomain(domainId, uid, {
-                displayName: udoc.nickname || '',
-                nSubmit: udoc.submit_num,
-                nAccept: udoc.ac_num,
-                join: true,
-            });
+        const uid = await UserModel.create(udoc.username, '');
+        uidMap[udoc.id] = uid;
+        await UserModel.setById(uid, {
+            regat: new Date(udoc.register_time * 1000),
+            hash: udoc.password,
+            salt: udoc.password,
+            hashType: 'syzoj',
+            bio: udoc.information || '',
+            gender: sexMap[udoc.sex] || 3,
+        });
+        await DomainModel.setUserInDomain(domainId, uid, {
+            displayName: udoc.nickname || '',
+            nSubmit: udoc.submit_num,
+            nAccept: udoc.ac_num,
+            join: true,
+        });
+        if (udoc.is_admin) {
+            await UserModel.setSuperAdmin(uid);
+            superAdmin.push(udoc.id);
         }
     }
 

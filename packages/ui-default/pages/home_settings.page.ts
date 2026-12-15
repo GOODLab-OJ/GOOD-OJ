@@ -9,7 +9,6 @@ export default new NamedPage('home_account', () => {
   document.getElementsByName('avatar')[0].parentNode.parentNode.parentElement.remove();
   const $type = $(tpl`
     <select id="type" class="select">
-      <option value="gravatar">${i18n('Gravatar')}</option>
       <option value="github">${i18n('GitHub')}</option>
       <option value="qq">${i18n('QQ')}</option>
       <option value="upload">${i18n('Upload')}</option>
@@ -43,11 +42,9 @@ export default new NamedPage('home_account', () => {
     } else {
       $text.show();
       $file.hide();
-      const placeholder = $type.val() === 'gravatar'
-        ? 'Email address'
-        : $type.val() === 'github'
-          ? 'GitHub username'
-          : 'QQ ID';
+      const placeholder = $type.val() === 'github'
+        ? 'GitHub username'
+        : 'QQ ID';
       $text.attr('placeholder', i18n(placeholder));
     }
   });

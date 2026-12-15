@@ -19,7 +19,7 @@ import StorageModel from './model/storage';
 import system from './model/system';
 import TaskModel from './model/task';
 import * as training from './model/training';
-import user, { handleMailLower } from './model/user';
+import user from './model/user';
 import {
     iterateAllContest, iterateAllDomain, iterateAllProblem, iterateAllUser,
 } from './pipelineUtils';
@@ -39,10 +39,10 @@ export const coreScripts: MigrationScript[] = [
     // Mark as used
     async function init() {
         if (!await user.getById('system', 0)) {
-            await user.create('Guest@hydro.local', 'Guest', randomstring(32), 0, '127.0.0.1', PRIV.PRIV_REGISTER_USER);
+            await user.create('Guest', randomstring(32), 0, '127.0.0.1', PRIV.PRIV_REGISTER_USER);
         }
         if (!await user.getById('system', 1)) {
-            await user.create('Hydro@hydro.local', 'Hydro', randomstring(32), 1, '127.0.0.1', PRIV.PRIV_USER_PROFILE);
+            await user.create('Hydro', randomstring(32), 1, '127.0.0.1', PRIV.PRIV_USER_PROFILE);
         }
         const ddoc = await domain.get('system');
         if (!ddoc) await domain.add('system', 1, 'Hydro', 'Welcome to Hydro!');
@@ -493,16 +493,7 @@ export const coreScripts: MigrationScript[] = [
         return true;
     },
     async function _89_90() {
-        return await iterateAllUser(async (udoc) => {
-            const wanted = handleMailLower(udoc.mail);
-            if (wanted !== udoc.mailLower) {
-                if (await user.getByEmail('system', wanted)) {
-                    console.warn('Email conflict when trying to rename %s to %s', udoc.mailLower, wanted);
-                    return;
-                }
-                await user.coll.updateOne({ _id: udoc._id }, { $set: { mailLower: wanted } });
-            }
-        });
+        return true;
     },
     async function _90_91() {
         await document.collStatus.updateMany({ docType: document.TYPE_PROBLEM }, { $unset: { nSubmit: '', nAccept: '' } });
@@ -561,10 +552,6 @@ export const coreScripts: MigrationScript[] = [
     },
     async function _92_93(ctx) {
         await ctx.inject(['oauth'], async (c) => {
-            await iterateAllUser(async (udoc) => {
-                if (udoc.mailLower.endsWith('.local')) return;
-                await c.oauth.set('mail', udoc.mailLower, udoc._id);
-            });
             const old = await c.oauth.coll.find({ _id: { $type: 'string' } }).toArray();
             for (const r of old) {
                 if ((r._id as any).endsWith('@github.local')) await c.oauth.set('github', (r._id as any).split('@')[0], r.uid);

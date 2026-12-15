@@ -35,16 +35,11 @@ const langMap = {
     Python2: 'py.py2',
     Python3: 'py.py3',
 };
-function handleMailLower(mail: string) {
-    const [n, d] = mail.trim().toLowerCase().split('@');
-    const [name] = n.split('+');
-    return `${name.replace(/\./g, '')}@${d === 'googlemail.com' ? 'gmail.com' : d}`;
-}
 
 export async function run({
     host = '172.17.0.2', port = 3306, name = 'app_uoj233',
     username, password, domainId, dataDir,
-    rerun = true, randomMail = false,
+    rerun = true,
 }, report: (data: any) => void) {
     const src = await mariadb.createConnection({
         host,
@@ -63,7 +58,6 @@ export async function run({
         CREATE TABLE `user_info` (
         `usergroup` char(1) NOT NULL DEFAULT 'U',
         `username` varchar(20) NOT NULL,
-        `email` varchar(50) NOT NULL,
         `password` char(32) NOT NULL,
         `svn_password` char(10) NOT NULL,
         `rating` int(11) NOT NULL DEFAULT '1500',
@@ -84,51 +78,52 @@ export async function run({
     const configFile = await fs.readFile(`${dataDir}/opt/uoj/web/app/.config.php`, 'utf8');
     const salt = configFile.match(/'client_salt' => '(.+?)'/)[1];
     const uidMap: Record<string, number> = {};
-    const udocs = await query('SELECT * FROM `user_info`');
+    const fields = [
+        'usergroup', 'username', 'password', 'qq', 'sex',
+        'ac_num', 'register_time', 'remote_addr',
+        'http_x_forwarded_for', 'motto', 'cellphone',
+    ];
+    const nicknameColumn = await query("SHOW COLUMNS FROM `user_info` LIKE 'nickname'");
+    if (nicknameColumn.length) fields.push('nickname');
+    const udocs = await query(`SELECT ${fields.join(', ')} FROM \`user_info\``);
     const priv = await SystemModel.get('default.priv');
-    report({ message: udocs.map((u) => u.username.toLowerCase()) });
-    const precheck = await UserModel.getMulti({ unameLower: { $in: udocs.map((u) => u.username.toLowerCase()) } }).toArray();
+    const names = new Set<string>();
+    for (const udoc of udocs) {
+        const normalizedUsername = udoc.username?.trim().toLowerCase();
+        if (!normalizedUsername || names.has(normalizedUsername)) throw new Error(`Invalid or duplicate username: ${udoc.username}`);
+        names.add(normalizedUsername);
+    }
+    const precheck = await UserModel.getMulti({ unameLower: { $in: [...names] } }).toArray();
     if (precheck.length) throw new Error(`Conflict username: ${precheck.map((u) => u.unameLower).join(', ')}`);
     for (const udoc of udocs) {
-        if (randomMail) delete udoc.email;
-        let current = await UserModel.getByEmail(domainId, udoc.email || `${udoc.username}@universaloj.local`);
-        current ||= await UserModel.getByUname(domainId, udoc.username);
-        if (current) {
-            report({ message: `duplicate user with email ${udoc.email}: ${current.uname},${udoc.username}` });
-            uidMap[udoc.username] = current._id;
-        } else {
-            const [u] = await UserModel.coll.find({}).sort({ _id: -1 }).limit(1).toArray();
-            const uid = Math.max((u?._id || 0) + 1, 2);
-            await UserModel.coll.insertOne({
-                _id: uid,
-                uname: udoc.username,
-                unameLower: udoc.username.toLowerCase(),
-                mail: udoc.email || `${udoc.username}@universaloj.local`,
-                mailLower: handleMailLower(udoc.email || `${udoc.username}@universaloj.local`),
-                regat: new Date(udoc.register_time),
-                hash: udoc.password,
-                salt,
-                hashType: 'uoj',
-                ip: [udoc.http_x_forwarded_for || udoc.remote_addr || '127.0.0.1'],
-                loginat: new Date(),
-                loginip: '127.0.0.1',
-                priv,
-                avatar: `gravatar:${udoc.email || `${udoc.username}@universaloj.local`}`,
-                bio: udoc.motto || '',
-                gender: sexMap[udoc.sex] || 3,
-                qq: udoc.qq.toString() || null,
-                phone: udoc.cellphone || null,
-            });
-            if (udoc.usergroup === 'S') await UserModel.setSuperAdmin(uid);
-            uidMap[udoc.username] = uid;
-            await DomainModel.setUserInDomain(domainId, uid, {
-                displayName: udoc.nickname || '',
-                nAccept: udoc.ac_num,
-            });
-        }
+        const [u] = await UserModel.coll.find({}).sort({ _id: -1 }).limit(1).toArray();
+        const uid = Math.max((u?._id || 0) + 1, 2);
+        await UserModel.coll.insertOne({
+            _id: uid,
+            uname: udoc.username,
+            unameLower: udoc.username.trim().toLowerCase(),
+            regat: new Date(udoc.register_time),
+            hash: udoc.password,
+            salt,
+            hashType: 'uoj',
+            ip: [udoc.http_x_forwarded_for || udoc.remote_addr || '127.0.0.1'],
+            loginat: new Date(),
+            loginip: '127.0.0.1',
+            priv,
+            avatar: '',
+            bio: udoc.motto || '',
+            gender: sexMap[udoc.sex] || 3,
+            qq: udoc.qq?.toString() || null,
+            phone: udoc.cellphone || null,
+        });
+        if (udoc.usergroup === 'S') await UserModel.setSuperAdmin(uid);
+        uidMap[udoc.username] = uid;
+        await DomainModel.setUserInDomain(domainId, uid, {
+            displayName: udoc.nickname || '',
+            nAccept: udoc.ac_num,
+        });
     }
     report({ message: 'user finished' });
-
     /*
         CREATE TABLE `user_msg` (
         `id` int(10) unsigned NOT NULL AUTO_INCREMENT,

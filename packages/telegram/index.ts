@@ -41,12 +41,10 @@ export default class TelegramService extends Service {
                 } = parsed;
                 const ret = {
                     _id: id.toString(),
-                    email: `${id}@telegram.local`,
                     bio: '',
                     uname: [`${first_name} ${last_name}`, username, `telegram${id.toString()}`].filter((i) => i),
                     avatar: `url:${photo_url}`,
                 };
-                if (!ret.email) throw new ForbiddenError("You don't have a verified email.");
                 return ret;
             },
             async get(this: Handler) {

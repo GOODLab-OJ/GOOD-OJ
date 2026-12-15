@@ -2,7 +2,6 @@ import { browserSupportsWebAuthnAutofill, startAuthentication } from '@simpleweb
 import $ from 'jquery';
 import responsiveCutoff from 'vj/breakpoints.json';
 import DomDialog from 'vj/components/dialog/DomDialog';
-import { alert } from 'vj/components/dialog/index';
 import Notification from 'vj/components/notification';
 import { AutoloadPage } from 'vj/misc/Page';
 import { i18n, mediaQuery, request } from 'vj/utils';
@@ -74,11 +73,6 @@ const signinDialogPage = new AutoloadPage('signinDialogPage', null, () => {
     }
     show();
   };
-
-  $('[data-lostpass]').on('click', (e) => {
-    e.preventDefault();
-    alert(i18n('Relax and try to remember your password.'));
-  });
 });
 
 export default signinDialogPage;

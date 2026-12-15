@@ -34,7 +34,7 @@ const nameMap: Record<string, string> = {
 export async function run({
     host = 'localhost', port = 3306, name,
     username, password, domainId, contestType = 'oi',
-    dataDir, imageDir, rerun = true, randomMail = false,
+    dataDir, imageDir, rerun = true,
 }, report: (data: any) => void) {
     const src = await mariadb.createConnection({
         host,
@@ -53,7 +53,6 @@ export async function run({
     report({ message: 'Connected to database' });
     /*
         user_id     varchar 20	N	用户id（主键）
-        email       varchar 100	Y	用户E-mail
         submit      int     11	Y	用户提交次数
         solved      int     11	Y	成功次数
         defunct     char    1	N	是否屏蔽（Y/N）
@@ -67,35 +66,30 @@ export async function run({
         school      varchar	100	N	用户所在学校
     */
     const uidMap: Record<string, number> = {};
-    const udocs = await query('SELECT *, DECODE(`password`, "PWDforJO2005") as `depass` FROM `users`');
-    const precheck = await UserModel.getMulti({ unameLower: { $in: udocs.map((u) => u.user_id.toLowerCase()) } }).toArray();
+    const udocs = await query(
+        'SELECT user_id, submit, defunct, ip, accesstime, reg_time, nick, school, '
+        + 'DECODE(`password`, "PWDforJO2005") as `depass` FROM `users`',
+    );
+    const precheck = await UserModel.getMulti({ unameLower: { $in: udocs.map((u) => u.user_id.trim().toLowerCase()) } }).toArray();
     if (precheck.length) throw new Error(`Conflict username: ${precheck.map((u) => u.unameLower).join(', ')}`);
     for (const udoc of udocs) {
-        if (randomMail) delete udoc.email;
-        let current = await UserModel.getByEmail(domainId, udoc.email || `${udoc.user_id}@poj.local`);
-        current ||= await UserModel.getByUname(domainId, udoc.user_id);
-        if (current) {
-            report({ message: `duplicate user with email ${udoc.email}: ${current.uname},${udoc.user_id}` });
-            uidMap[udoc.user_id] = current._id;
-        } else {
-            const uid = await UserModel.create(
-                udoc.email || `${udoc.user_id}@poj.local`, udoc.user_id, '',
-                null, udoc.ip, udoc.defunct === 'Y' ? 0 : SystemModel.get('default.priv'),
-            );
-            uidMap[udoc.user_id] = uid;
-            await UserModel.setById(uid, {
-                loginat: udoc.accesstime,
-                regat: udoc.reg_time,
-                school: udoc.school || '',
-            });
-            await UserModel.setPassword(uid, udoc.depass);
-            await DomainModel.setUserInDomain(domainId, uid, {
-                displayName: udoc.nick || '',
-                school: udoc.school || '',
-                nSubmit: udoc.submit,
-                nAccept: 0,
-            });
-        }
+        const uid = await UserModel.create(
+            udoc.user_id, '',
+            undefined, udoc.ip, udoc.defunct === 'Y' ? 0 : SystemModel.get('default.priv'),
+        );
+        uidMap[udoc.user_id] = uid;
+        await UserModel.setById(uid, {
+            loginat: udoc.accesstime,
+            regat: udoc.reg_time,
+            school: udoc.school || '',
+        });
+        await UserModel.setPassword(uid, udoc.depass);
+        await DomainModel.setUserInDomain(domainId, uid, {
+            displayName: udoc.nick || '',
+            school: udoc.school || '',
+            nSubmit: udoc.submit,
+            nAccept: 0,
+        });
     }
 
     const admins = await query("SELECT * FROM `privilege` WHERE `rightstr` = 'administrator'");

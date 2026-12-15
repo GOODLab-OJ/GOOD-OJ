@@ -67,12 +67,12 @@ describe('App', () => {
     });
 
     it('Create User', async () => {
-        const redirect = await agent.post('/register')
-            .send({ mail: 'test@example.com' })
-            .expect(302)
-            .then((res) => res.headers.location);
-        await agent.post(redirect)
-            .send({ uname: Root.username, password: Root.password, verifyPassword: Root.password })
+        await agent.post('/register')
+            .send({
+                uname: Root.username,
+                password: Root.password,
+                verifyPassword: Root.password,
+            })
             .expect(302);
     });
 

@@ -10,7 +10,7 @@ const ProviderSchema = Schema.object({
     name: Schema.string().description('Display name'),
     icon: Schema.string().description('SVG icon'),
     canRegister: Schema.boolean().default(true),
-    scope: Schema.string().default('openid email profile'),
+    scope: Schema.string().default('openid profile'),
     proxy: Schema.string().description('Proxy URL (e.g. http://host:port, socks5://host:port)'),
 });
 
@@ -69,7 +69,7 @@ export default class LoginWithOIDCService extends Service {
                         client_id: provider.clientId,
                         response_type: 'code',
                         redirect_uri: `${url}oauth/oidc_${key}/callback`,
-                        scope: provider.scope,
+                        scope: provider.scope.split(/\s+/).filter((i) => i !== 'email').join(' '),
                         state,
                     });
                     this.response.redirect = `${oidcConfig.authorization_endpoint}?${params.toString()}`;
@@ -98,26 +98,30 @@ export default class LoginWithOIDCService extends Service {
                     const accessToken = tokenRes.body.access_token;
                     const idToken = tokenRes.body.id_token;
 
-                    // Try to extract user info from id_token first, then fall back to userinfo endpoint
-                    let userInfo: any = null;
-                    if (idToken) {
-                        userInfo = decodeJwtPayload(idToken);
+                    const userInfo = idToken ? decodeJwtPayload(idToken) : null;
+                    await TokenModel.del(s._id, TokenModel.TYPE_OAUTH);
+
+                    if (typeof userInfo?.sub !== 'string' || !userInfo.sub) {
+                        throw new ForbiddenError('Invalid OIDC user ID.');
                     }
-                    if (!userInfo?.email && oidcConfig.userinfo_endpoint) {
+
+                    if ((!userInfo.preferred_username || !userInfo.name || !userInfo.picture)
+                        && oidcConfig.userinfo_endpoint && accessToken) {
                         let req = superagent.get(oidcConfig.userinfo_endpoint)
                             .set('Authorization', `Bearer ${accessToken}`)
                             .set('Accept', 'application/json');
                         if (agent) req = req.proxy(agent);
                         const res = await req;
-                        userInfo = { ...userInfo, ...res.body };
+                        if (res.body.sub !== userInfo.sub) {
+                            throw new ForbiddenError('OIDC user ID mismatch.');
+                        }
+                        userInfo.preferred_username ||= res.body.preferred_username;
+                        userInfo.name ||= res.body.name;
+                        userInfo.picture ||= res.body.picture;
                     }
 
-                    await TokenModel.del(s._id, TokenModel.TYPE_OAUTH);
-                    if (!userInfo?.email) throw new ForbiddenError("Couldn't retrieve email from OIDC provider.");
-
                     return {
-                        _id: userInfo.sub || userInfo.email,
-                        email: userInfo.email,
+                        _id: userInfo.sub,
                         uname: [userInfo.preferred_username, userInfo.name].filter(Boolean),
                         avatar: userInfo.picture || '',
                         bio: '',

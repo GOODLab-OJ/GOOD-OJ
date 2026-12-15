@@ -47,7 +47,7 @@
         {%- endfor -%}
         <div class="row"><div class="columns">
           <div class="supplementary text-center">
-            <a {% if not model.system.get('smtp.user') %}data-lostpass href="#"{% else %}href="{{ url('user_lostpass') }}"{% endif %}>{{ _('Forgot password or username?') }}</a>
+            <span>忘记密码或用户名？请联系管理员。</span>
           </div>
         </div></div>
       </form>

@@ -7,15 +7,13 @@ import { Binary, ObjectId } from 'mongodb';
 import { UAParser } from 'ua-parser-js';
 import { Context } from '../context';
 import {
-    AuthOperationError, BadRequestError, BlacklistedError, DomainAlreadyExistsError, InvalidTokenError,
-    NotFoundError, PermissionError, UserAlreadyExistError,
+    AuthOperationError, BadRequestError, DomainAlreadyExistsError, InvalidTokenError,
+    NotFoundError, PermissionError,
     UserNotFoundError, ValidationError, VerifyPasswordError,
 } from '../error';
 import { DomainDoc, Setting } from '../interface';
 import avatar, { validate } from '../lib/avatar';
-import * as mail from '../lib/mail';
 import { verifyTFA } from '../lib/verifyTFA';
-import BlackListModel from '../model/blacklist';
 import { PERM, PRIV } from '../model/builtin';
 import domain from '../model/domain';
 import message from '../model/message';
@@ -84,35 +82,6 @@ class HomeSecurityHandler extends Handler {
         this.response.redirect = this.url('user_login');
     }
 
-    @requireSudo
-    @param('password', Types.Password)
-    @param('mail', Types.Email)
-    async postChangeMail(domainId: string, current: string, email: string) {
-        const mailDomain = email.split('@')[1];
-        if (await BlackListModel.get(`mail::${mailDomain}`)) throw new BlacklistedError(mailDomain);
-        if (this.session.sudoUid) {
-            const udoc = await user.getById(domainId, this.session.sudoUid);
-            if (!udoc) throw new UserNotFoundError(this.session.sudoUid);
-            await udoc.checkPassword(current);
-        } else await this.user.checkPassword(current);
-        const udoc = await user.getByEmail(domainId, email);
-        if (udoc) throw new UserAlreadyExistError(email);
-        await this.limitRate('send_mail', 3600, 30);
-        const [code] = await token.add(
-            token.TYPE_CHANGEMAIL,
-            system.get('session.unsaved_expire_seconds'),
-            { uid: this.user._id, email },
-        );
-        const prefix = (this.domain.host || [])[0] || system.get('server.url');
-        const m = await this.renderHTML('user_changemail_mail.html', {
-            path: `/home/changeMail/${code}`,
-            uname: this.user.uname,
-            url_prefix: prefix.endsWith('/') ? prefix.slice(0, -1) : prefix,
-        });
-        await mail.sendMail(email, 'Change Email', 'user_changemail_mail', m.toString());
-        this.response.template = 'user_changemail_mail_sent.html';
-    }
-
     @param('platform', Types.String)
     async postLinkAccount({ }, platform: string) {
         if (!this.ctx.oauth.providers[platform]) throw new ValidationError('platform');
@@ -168,7 +137,7 @@ class HomeSecurityHandler extends Handler {
             rpID: this.getAuthnHost(),
             userID: isoUint8Array.fromUTF8String(this.user._id.toString()),
             userDisplayName: this.user.uname,
-            userName: `${this.user.uname}(${this.user.mail})`,
+            userName: this.user.uname,
             attestationType: 'direct',
             excludeCredentials: this.user._authenticators.map((c) => ({
                 id: isoBase64URL.fromBuffer(new Uint8Array(c.credentialID.buffer)),
@@ -332,23 +301,6 @@ class HomeAvatarHandler extends Handler {
     }
 }
 
-class UserChangemailWithCodeHandler extends Handler {
-    @param('code', Types.String)
-    async get(domainId: string, code: string) {
-        const tdoc = await token.get(code, token.TYPE_CHANGEMAIL);
-        if (!tdoc || tdoc.uid !== this.user._id) {
-            throw new InvalidTokenError(token.TYPE_TEXTS[token.TYPE_CHANGEMAIL], code);
-        }
-        const udoc = await user.getByEmail(domainId, tdoc.email);
-        if (udoc) throw new UserAlreadyExistError(tdoc.email);
-        await Promise.all([
-            user.setEmail(this.user._id, tdoc.email),
-            token.del(code, token.TYPE_CHANGEMAIL),
-        ]);
-        this.response.redirect = this.url('home_security');
-    }
-}
-
 class HomeDomainHandler extends Handler {
     @query('all', Types.Boolean)
     async get({ }, all: boolean) {
@@ -414,7 +366,7 @@ class HomeDomainCreateHandler extends Handler {
     async post(_: string, id: string, name: string, bulletin: string, avatar: string) {
         const doc = await domain.get(id);
         if (doc) throw new DomainAlreadyExistsError(id);
-        avatar ||= this.user.avatar || `gravatar:${this.user.mail}`;
+        avatar ||= this.user.avatar || '';
         const domainId = await domain.add(id, this.user._id, name, bulletin);
         // When this domain is deleted but previously added to user's list we shouldn't push it again
         const push = !this.user.pinnedDomains?.includes(domainId);
@@ -482,7 +434,6 @@ export const inject = ['oauth'];
 export function apply(ctx: Context) {
     ctx.Route('homepage', '/', HomeHandler);
     ctx.Route('home_security', '/home/security', HomeSecurityHandler, PRIV.PRIV_USER_PROFILE);
-    ctx.Route('user_changemail_with_code', '/home/changeMail/:code', UserChangemailWithCodeHandler, PRIV.PRIV_USER_PROFILE);
     ctx.Route('home_settings', '/home/settings/:category', HomeSettingsHandler, PRIV.PRIV_USER_PROFILE);
     ctx.Route('home_avatar', '/home/avatar', HomeAvatarHandler, PRIV.PRIV_USER_PROFILE);
     ctx.Route('home_domain', '/home/domain', HomeDomainHandler, PRIV.PRIV_USER_PROFILE);

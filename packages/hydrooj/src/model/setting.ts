@@ -256,7 +256,7 @@ PreferenceSetting(
 
 AccountSetting(
     Setting('setting_info', 'avatar', '', 'text', 'Avatar',
-        'Allow using gravatar:email qq:id github:name url:link format.'),
+        'Allow using qq:id github:name url:link format.'),
     Setting('setting_info', 'qq', null, 'text', 'QQ'),
     Setting('setting_info', 'gender', builtin.USER_GENDER_OTHER, builtin.USER_GENDER_RANGE, 'Gender'),
     Setting('setting_info', 'bio', null, 'markdown', 'Bio'),
@@ -304,15 +304,6 @@ const ignoreUA = [
 
 // This is a showcase of how to use Schema to define settings.
 SystemSetting(Schema.object({
-    smtp: Schema.object({
-        user: Schema.string().default('').description('SMTP Username'),
-        pass: Schema.string().default('').description('SMTP Password').role('password'),
-        host: Schema.string().default('').description('SMTP Server Host'),
-        port: Schema.number().step(1).min(1).max(65535).default(465).description('SMTP Server Port'),
-        from: Schema.string().default('').description('Mail From'),
-        secure: Schema.boolean().default(false).description('SSL'),
-        verify: Schema.boolean().default(true).description('Verify register email'),
-    }).extra('family', 'setting_smtp'),
     server: Schema.object({
         allowInvite: Schema.boolean().default(true).description('Allow invite users'),
         showDefaultRole: Schema.boolean().default(false).description('Show default role users in domain user management'),
@@ -349,7 +340,6 @@ SystemSetting(
     Setting('setting_limits', 'limit.submission_user', 15, 'number', 'limit.submission_user', 'Max submission count per user per minute'),
     Setting('setting_limits', 'limit.pretest', 60, 'number', 'limit.pretest', 'Max pretest count per minute'),
     Setting('setting_limits', 'limit.codelength', 128 * 1024, 'number', 'limit.codelength', 'Max code length'),
-    Setting('setting_basic', 'avatar.gravatar_url', '//cn.gravatar.com/avatar/', 'text', 'avatar.gravatar_url', 'Gravatar URL Prefix'),
     Setting('setting_basic', 'default.priv', builtin.PRIV.PRIV_DEFAULT, 'number', 'default.priv', 'Default Privilege', FLAG_HIDDEN),
     Setting('setting_basic', 'problem.categories', builtin.CATEGORIES, 'yaml', 'problem.categories', 'Problem Categories'),
     Setting('setting_basic', 'record.statMode', 'unique', 'text', 'record.statMode', 'Record stat mode'),

@@ -309,12 +309,13 @@ export function apply(ctx: Context, config: ReturnType<typeof Config>) {
             cnt++;
             const id = line.id || cnt;
             const uname = convertUname(line.name);
-            const email = `${id}@onsite.local`;
-            let team = await UserModel.getByEmail(domainId, email);
+            const onsiteId = String(id);
+            let team = await UserModel.coll.findOne({ onsiteId, contestMode: domainId });
             if (!team) {
-                const uid = await UserModel.create(email, uname, line.password || randomstring());
+                const uid = await UserModel.create(uname, line.password || randomstring());
                 if (domainId !== 'system') await DomainModel.setJoin(domainId, uid, true);
-                team = await UserModel.getById(domainId, uid);
+                team = await UserModel.coll.findOne({ _id: uid });
+                if (!team) throw new Error(`User ${uid} not found`);
             } else {
                 await UserModel.setUname(team._id, uname);
                 if (line.password) await UserModel.setPassword(team._id, line.password);
@@ -326,6 +327,7 @@ export function apply(ctx: Context, config: ReturnType<typeof Config>) {
             const set: any = _.pick(line, 'school', 'members', 'coach', 'seat');
             if (line.school) set.avatar = `url:/avatars/${line.school.replace(/[ （）]/g, '')}.${format}`;
             set.contestMode = domainId;
+            set.onsiteId = onsiteId;
             await UserModel.setById(team._id, set);
             if (line.displayName) await DomainModel.setUserInDomain(domainId, team._id, { displayName: line.displayName });
             for (const tdoc of tdocs) {

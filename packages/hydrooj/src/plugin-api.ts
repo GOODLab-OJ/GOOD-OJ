@@ -49,7 +49,6 @@ export { default as difficultyAlgorithm } from './lib/difficulty';
 export { default as rating } from './lib/rating';
 export { default as avatar } from './lib/avatar';
 export { parseConfig as testdataConfig } from './lib/testdataConfig';
-export { sendMail } from './lib/mail';
 export { UiContextBase } from './service/layers/base';
 export * from '@hydrooj/framework/decorators';
 export * from '@hydrooj/framework/validator';

@@ -244,26 +244,22 @@ class SystemUserImportHandler extends SystemHandler {
     @param('draft', Types.Boolean)
     async post(domainId: string, _users: string, draft: boolean) {
         const users = _users.split('\n');
-        const udocs: { email: string, username: string, password: string, displayName?: string, [key: string]: any }[] = [];
+        const udocs: { username: string, password: string, displayName?: string, [key: string]: any }[] = [];
         const messages = [];
         const mapping = Object.create(null);
         const groups: Record<string, string[]> = Object.create(null);
         for (const i in users) {
             const u = users[i];
             if (!u.trim()) continue;
-            let [email, username, password, displayName, extra] = u.split('\t').map((t) => t.trim());
-            if (!email || !username || !password) {
-                const data = u.split(',').map((t) => t.trim());
-                [email, username, password, displayName, extra] = data;
-                if (data.length > 5) extra = data.slice(4).join(',');
-            }
-            if (email && username && password) {
-                if (!Types.Email[1](email)) messages.push(`Line ${+i + 1}: Invalid email.`);
+            const separator = u.includes('\t') ? '\t' : ',';
+            const data = u.split(separator).map((t) => t.trim());
+            const [username, password, displayName] = data;
+            const extra = data.slice(3).join(separator);
+            if (username && password) {
+                if (Types.Email[1](username)) messages.push(`Line ${+i + 1}: Please remove the email column.`);
                 else if (!Types.Username[1](username)) messages.push(`Line ${+i + 1}: Invalid username`);
                 else if (!Types.Password[1](password)) messages.push(`Line ${+i + 1}: Invalid password`);
-                else if (udocs.find((t) => t.email === email) || await user.getByEmail('system', email)) {
-                    messages.push(`Line ${+i + 1}: Email ${email} already exists.`);
-                } else if (udocs.find((t) => t.username === username) || await user.getByUname('system', username)) {
+                else if (udocs.some((t) => t.username.toLowerCase() === username.toLowerCase()) || await user.getByUname('system', username)) {
                     messages.push(`Line ${+i + 1}: Username ${username} already exists.`);
                 } else {
                     const payload: any = {};
@@ -271,24 +267,23 @@ class SystemUserImportHandler extends SystemHandler {
                         const data = JSON.parse(extra);
                         if (data.group) {
                             groups[data.group] ||= [];
-                            groups[data.group].push(email);
+                            groups[data.group].push(username);
                         }
                         Object.assign(payload, data);
                     } catch (e) { }
                     Object.assign(payload, {
-                        email, username, password, displayName,
+                        username, password, displayName,
                     });
                     await this.ctx.serial('user/import/parse', payload, messages);
                     udocs.push(payload);
                 }
             } else messages.push(`Line ${+i + 1}: Input invalid.`);
         }
-        messages.push(`${udocs.length} users found.`);
         if (!draft) {
             for (const udoc of udocs) {
                 try {
-                    const uid = await user.create(udoc.email, udoc.username, udoc.password);
-                    mapping[udoc.email] = uid;
+                    const uid = await user.create(udoc.username, udoc.password);
+                    mapping[udoc.username] = uid;
                     if (udoc.displayName) await domain.setUserInDomain(domainId, uid, { displayName: udoc.displayName });
                     if (udoc.school) await user.setById(uid, { school: udoc.school });
                     if (udoc.studentId) await user.setById(uid, { studentId: udoc.studentId });
@@ -304,7 +299,8 @@ class SystemUserImportHandler extends SystemHandler {
                 if (uids.length) await user.updateGroup(domainId, name, Array.from(new Set([...current, ...uids])));
             }
         }
-        this.response.body.users = udocs;
+        this.response.body.valid = udocs.length;
+        this.response.body.created = Object.keys(mapping).length;
         this.response.body.messages = messages;
     }
 }

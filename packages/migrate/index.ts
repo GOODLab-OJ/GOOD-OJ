@@ -58,7 +58,6 @@ export function apply(ctx: Context) {
             password: Schema.string().required(),
             domainId: Schema.string().default('system'),
             dataDir: Schema.string().default('/opt/syzoj/web/uploads'),
-            randomMail: Schema.union(['never', 'needed', 'always']).default('never'),
         }),
         checkLock((...args) => require('./scripts/syzoj').run(...args)),
     );

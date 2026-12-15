@@ -157,7 +157,6 @@ const acm = buildContestRule({
             { type: 'user', value: _('User') },
         ];
         if (config.isExport && config.showDisplayName) {
-            columns.push({ type: 'email', value: _('Email') });
             columns.push({ type: 'string', value: _('School') });
             columns.push({ type: 'string', value: _('Name') });
             columns.push({ type: 'string', value: _('Student ID') });
@@ -193,7 +192,6 @@ const acm = buildContestRule({
             { type: 'user', value: udoc.uname, raw: tsdoc.uid },
         ];
         if (config.isExport && config.showDisplayName) {
-            row.push({ type: 'email', value: udoc.mail });
             row.push({ type: 'string', value: udoc.school || '' });
             row.push({ type: 'string', value: udoc.displayName || '' });
             row.push({ type: 'string', value: udoc.studentId || '' });
@@ -330,7 +328,6 @@ const oi = buildContestRule({
             { type: 'user', value: _('User') },
         ];
         if (config.isExport && config.showDisplayName) {
-            columns.push({ type: 'email', value: _('Email') });
             columns.push({ type: 'string', value: _('School') });
             columns.push({ type: 'string', value: _('Name') });
             columns.push({ type: 'string', value: _('Student ID') });
@@ -364,7 +361,6 @@ const oi = buildContestRule({
             return score * ((tdoc.score?.[pid] || 100) / 100);
         };
         if (config.isExport && config.showDisplayName) {
-            row.push({ type: 'email', value: udoc.mail });
             row.push({ type: 'string', value: udoc.school || '' });
             row.push({ type: 'string', value: udoc.displayName || '' });
             row.push({ type: 'string', value: udoc.studentId || '' });
@@ -512,7 +508,6 @@ const strictioi = buildContestRule({
             { type: 'user', value: udoc.uname, raw: tsdoc.uid },
         ];
         if (config.isExport && config.showDisplayName) {
-            row.push({ type: 'email', value: udoc.mail });
             row.push({ type: 'string', value: udoc.school || '' });
             row.push({ type: 'string', value: udoc.displayName || '' });
             row.push({ type: 'string', value: udoc.studentId || '' });
@@ -603,7 +598,6 @@ const ledo = buildContestRule({
             { type: 'user', value: udoc.uname, raw: tsdoc.uid },
         ];
         if (config.isExport && config.showDisplayName) {
-            row.push({ type: 'email', value: udoc.mail });
             row.push({ type: 'string', value: udoc.school || '' });
             row.push({ type: 'string', value: udoc.displayName || '' });
             row.push({ type: 'string', value: udoc.studentId || '' });
@@ -695,7 +689,6 @@ const homework = buildContestRule({
             { type: 'user', value: _('User') },
         ];
         if (config.isExport && config.showDisplayName) {
-            columns.push({ type: 'email', value: _('Email') });
             columns.push({ type: 'string', value: _('School') });
             columns.push({ type: 'string', value: _('Name') });
             columns.push({ type: 'string', value: _('Student ID') });
@@ -744,7 +737,6 @@ const homework = buildContestRule({
             },
         ];
         if (config.isExport && config.showDisplayName) {
-            row.push({ type: 'email', value: udoc.mail });
             row.push({ type: 'string', value: udoc.school || '' });
             row.push({ type: 'string', value: udoc.displayName || '' });
             row.push({ type: 'string', value: udoc.studentId || '' });

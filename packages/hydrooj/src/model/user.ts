@@ -24,12 +24,12 @@ export const collV: Collection<VUdoc> = db.collection('vuser');
 export const collGroup: Collection<GDoc> = db.collection('user.group');
 const cache = new LRUCache<string, User>({ max: 10000, ttl: 300 * 1000 });
 
-export function deleteUserCache(udoc: { _id: number, uname: string, mail: string } | string | true | undefined | null, receiver = false) {
+export function deleteUserCache(udoc: { _id: number, uname: string } | string | true | undefined | null, receiver = false) {
     if (!udoc) return false;
     if (!receiver) {
         bus.broadcast(
             'user/delcache',
-            JSON.stringify(typeof udoc === 'string' ? udoc : pick(udoc, ['uname', 'mail', '_id'])),
+            JSON.stringify(typeof udoc === 'string' ? udoc : pick(udoc, ['uname', '_id'])),
         );
     }
     if (udoc === true) return cache.clear();
@@ -38,7 +38,7 @@ export function deleteUserCache(udoc: { _id: number, uname: string, mail: string
         for (const key of [...cache.keys()].filter((i) => i.endsWith(`/${udoc}`))) cache.delete(key);
         return true;
     }
-    const id = [`id/${udoc._id.toString()}`, `name/${udoc.uname.toLowerCase()}`, `mail/${udoc.mail.toLowerCase()}`];
+    const id = [`id/${udoc._id.toString()}`, `name/${udoc.uname.toLowerCase()}`];
     for (const key of [...cache.keys()].filter((k) => id.includes(`${k.split('/')[0]}/${k.split('/')[1]}`))) {
         cache.delete(key);
     }
@@ -61,7 +61,6 @@ export class User {
     _privateFields: string[] = [];
     _publicFields: string[] = [];
 
-    mail: string;
     uname: string;
     hashType: string;
     priv: number;
@@ -89,7 +88,6 @@ export class User {
         this._tfa = udoc.tfa;
         this._authenticators = udoc.authenticators || [];
 
-        this.mail = udoc.mail;
         this.uname = udoc.uname;
         this.hashType = udoc.hashType || 'hydro';
         this.priv = udoc.priv;
@@ -163,7 +161,7 @@ export class User {
     }
 
     getFields(type: 'public' | 'private' = 'public') {
-        const fields = ['_id', 'uname', 'mail', 'perm', 'role', 'priv', 'regat', 'loginat', 'avatar', 'avatarUrl'].concat(this._publicFields);
+        const fields = ['_id', 'uname', 'perm', 'role', 'priv', 'regat', 'loginat', 'avatar', 'avatarUrl'].concat(this._publicFields);
         return type === 'public' ? fields : fields.concat(this._privateFields);
     }
 
@@ -194,7 +192,6 @@ async function initAndCache(udoc: Udoc, dudoc, scope: bigint = PERM.PERM_ALL) {
     const res = await new User(udoc, dudoc, scope).init();
     cache.set(`id/${udoc._id}/${dudoc.domainId}`, res);
     cache.set(`name/${udoc.unameLower}/${dudoc.domainId}`, res);
-    cache.set(`mail/${udoc.mailLower}/${dudoc.domainId}`, res);
     return res;
 }
 
@@ -207,9 +204,7 @@ class UserModel {
         _id: 0,
         uname: 'Unknown User',
         unameLower: 'unknown user',
-        avatar: 'gravatar:unknown@hydro.local',
-        mail: 'unknown@hydro.local',
-        mailLower: 'unknown@hydro.local',
+        avatar: '',
         salt: '',
         hash: '',
         hashType: 'hydro',
@@ -221,7 +216,6 @@ class UserModel {
         loginip: '127.0.0.1',
     };
 
-    static _handleMailLower = handleMailLower;
     static _deleteUserCache = deleteUserCache;
 
     @ArgMethod
@@ -275,7 +269,7 @@ class UserModel {
         if ($push && Object.keys($push).length) op.$push = $push;
         if (op.$set?.loginip) op.$addToSet = { ip: op.$set.loginip };
         const keys = new Set(Object.values(op).flatMap((i) => Object.keys(i)));
-        if (keys.has('mailLower') || keys.has('unameLower')) {
+        if (keys.has('unameLower')) {
             const udoc = await coll.findOne({ _id: uid });
             deleteUserCache(udoc);
         }
@@ -319,7 +313,7 @@ class UserModel {
 
     @ArgMethod
     static async create(
-        mail: string, uname: string, password: string,
+        uname: string, password: string,
         uid?: number, regip: string = '127.0.0.1', priv: number = system.get('default.priv'),
     ) {
         let autoAlloc = false;
@@ -334,8 +328,6 @@ class UserModel {
                 // eslint-disable-next-line no-await-in-loop
                 await coll.insertOne({
                     _id: uid,
-                    mail,
-                    mailLower: handleMailLower(mail),
                     uname,
                     unameLower: uname.trim().toLowerCase(),
                     // eslint-disable-next-line no-await-in-loop
@@ -347,7 +339,7 @@ class UserModel {
                     loginat: new Date(),
                     loginip: regip,
                     priv,
-                    avatar: `gravatar:${mail}`,
+                    avatar: '',
                 });
                 // eslint-disable-next-line no-await-in-loop
                 await domain.collUser.updateOne(
@@ -392,10 +384,8 @@ class UserModel {
             try {
                 // eslint-disable-next-line no-await-in-loop
                 await collV.insertOne({
-                    ...extra,
+                    ...omit(extra, ['mail', 'mailLower']),
                     _id: uid,
-                    mail: `${-uid}@vuser.local`,
-                    mailLower: `${-uid}@vuser.local`,
                     uname: uname.trim(),
                     unameLower: uname.trim().toLowerCase(),
                     hash: '',
@@ -458,7 +448,7 @@ class UserModel {
             udict[key].school ||= '';
             udict[key].studentId ||= '';
             udict[key].displayName ||= udict[key].uname;
-            udict[key].avatar ||= `gravatar:${udict[key].mail}`;
+            udict[key].avatar ||= '';
         }
         return udict as BaseUserDict;
     }
@@ -536,16 +526,16 @@ class UserModel {
 }
 
 export async function apply() {
+    await db.clearIndexes(coll, ['mail']);
+    await db.clearIndexes(collV, ['mail']);
     await Promise.all([
         db.ensureIndexes(
             coll,
             { key: { unameLower: 1 }, name: 'uname', unique: true },
-            { key: { mailLower: 1 }, name: 'mail', unique: true },
         ),
         db.ensureIndexes(
             collV,
             { key: { unameLower: 1 }, name: 'uname', unique: true },
-            { key: { mailLower: 1 }, name: 'mail', unique: true },
         ),
         db.ensureIndexes(
             collGroup,

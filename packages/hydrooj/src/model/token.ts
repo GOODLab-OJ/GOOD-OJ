@@ -8,18 +8,14 @@ class TokenModel {
     static coll = db.collection('token');
     static TYPE_SESSION = 0;
     static TYPE_REGISTRATION = 2;
-    static TYPE_CHANGEMAIL = 3;
     static TYPE_OAUTH = 4;
-    static TYPE_LOSTPASS = 5;
     static TYPE_EXPORT = 6;
     static TYPE_IMPORT = 7;
     static TYPE_WEBAUTHN = 8;
     static TYPE_TEXTS = {
         [TokenModel.TYPE_SESSION]: 'Session',
         [TokenModel.TYPE_REGISTRATION]: 'Registration',
-        [TokenModel.TYPE_CHANGEMAIL]: 'Change Email',
         [TokenModel.TYPE_OAUTH]: 'OAuth',
-        [TokenModel.TYPE_LOSTPASS]: 'Lost Password',
         [TokenModel.TYPE_EXPORT]: 'Export',
         [TokenModel.TYPE_IMPORT]: 'Import',
         [TokenModel.TYPE_WEBAUTHN]: 'WebAuthn',

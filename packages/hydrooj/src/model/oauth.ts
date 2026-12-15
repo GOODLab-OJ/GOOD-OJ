@@ -18,7 +18,6 @@ declare module 'cordis' {
 
 export interface OAuthUserResponse {
     _id: string | string[];
-    email: string;
     avatar?: string;
     bio?: string;
     uname?: string[];

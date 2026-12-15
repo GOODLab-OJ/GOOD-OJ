@@ -3,7 +3,6 @@ import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import moment from 'moment-timezone';
 import { Binary } from 'mongodb';
 import Schema from 'schemastery';
-import { randomstring } from '@hydrooj/utils';
 import type { Context } from '../context';
 import {
     AuthOperationError, BadRequestError, BlacklistedError, BuiltinLoginError,
@@ -13,9 +12,7 @@ import {
 } from '../error';
 import { TokenDoc, Udoc, User } from '../interface';
 import avatar from '../lib/avatar';
-import { sendMail } from '../lib/mail';
 import { verifyTFA } from '../lib/verifyTFA';
-import BlackListModel from '../model/blacklist';
 import { PERM, PRIV, STATUS } from '../model/builtin';
 import * as ContestModel from '../model/contest';
 import domain from '../model/domain';
@@ -74,8 +71,7 @@ class UserLoginHandler extends Handler {
         tfa = '', authnChallenge = '', judge = false,
     ) {
         if (!judge && !system.get('server.login')) throw new BuiltinLoginError();
-        let udoc = await user.getByEmail(domainId, uname);
-        udoc ||= await user.getByUname(domainId, uname);
+        const udoc = await user.getByUname(domainId, uname);
         if (judge && !system.get('server.login') && !udoc?.hasPriv(PRIV.PRIV_JUDGE)) throw new BuiltinLoginError();
         if (!udoc) throw new UserNotFoundError(uname);
         if (system.get('system.contestmode') && !udoc.hasPriv(PRIV.PRIV_EDIT_SYSTEM)) {
@@ -146,8 +142,7 @@ class UserTFAHandler extends Handler {
 
     @param('q', Types.String)
     async get({ }, q: string) {
-        let udoc = await user.getByUname('system', q);
-        udoc ||= await user.getByEmail('system', q);
+        const udoc = await user.getByUname('system', q);
         if (!udoc) this.response.body = { tfa: false, authn: false };
         else this.response.body = { tfa: udoc.tfa, authn: udoc.authn };
     }
@@ -167,8 +162,9 @@ class UserWebauthnHandler extends Handler {
         let allowCredentials = [];
         let uid = 0;
         if (!login) {
-            const udoc = this.user._id ? this.user : ((await user.getByEmail(domainId, uname)) || await user.getByUname(domainId, uname));
-            if (!udoc._id) throw new UserNotFoundError(uname || 'user');
+            if (!this.user._id && !uname) throw new UserNotFoundError('user');
+            const udoc = this.user._id ? this.user : await user.getByUname(domainId, uname);
+            if (!udoc?._id) throw new UserNotFoundError(uname || 'user');
             if (!udoc.authn) throw new AuthOperationError('authn', 'disabled');
             allowCredentials = udoc._authenticators.map((authenticator) => ({
                 id: isoBase64URL.fromBuffer(new Uint8Array(authenticator.credentialID.buffer)),
@@ -239,7 +235,6 @@ class UserLogoutHandler extends Handler {
     }
 }
 
-// rename to RegisterSendMailHandler
 export class UserRegisterHandler extends Handler {
     noCheckPermView = true;
     async prepare() {
@@ -250,41 +245,25 @@ export class UserRegisterHandler extends Handler {
         this.response.template = 'user_register.html';
     }
 
-    @post('mail', Types.Email)
-    async post({ }, mail: string) {
-        if (await user.getByEmail('system', mail)) throw new UserAlreadyExistError(mail);
-        const mailDomain = mail.split('@')[1];
-        if (await BlackListModel.get(`mail::${mailDomain}`)) throw new BlacklistedError(mailDomain);
-        await Promise.all([
-            this.limitRate('send_mail', 60, 1, mail),
-            this.limitRate('send_mail', 3600, 30),
-            oplog.log(this, 'user.register', {}),
-        ]);
-        const t = await token.add(
-            token.TYPE_REGISTRATION,
-            system.get('session.unsaved_expire_seconds'),
-            {
-                mail,
-                redirect: this.domain.registerRedirect,
-                identity: {
-                    provider: 'mail',
-                    platform: 'mail',
-                    id: mail,
-                },
-            },
-        );
-        const prefix = this.domain.host
-            ? `${this.domain.host instanceof Array ? this.domain.host[0] : this.domain.host}`
-            : system.get('server.url');
-        if (system.get('smtp.verify') && system.get('smtp.user')) {
-            const m = await this.renderHTML('user_register_mail.html', {
-                path: `/register/${t[0]}`,
-                url_prefix: prefix.endsWith('/') ? prefix.slice(0, -1) : prefix,
-            });
-            await sendMail(mail, 'Sign Up', 'user_register_mail', m.toString());
-            this.response.template = 'user_register_mail_sent.html';
-            this.response.body = { mail };
-        } else this.response.redirect = this.url('user_register_with_code', { code: t[0] });
+    @post('uname', Types.Username)
+    @post('password', Types.Password)
+    @post('verifyPassword', Types.Password)
+    async post(domainId: string, uname: string, password: string, verifyPassword: string) {
+        await this.limitRate('user_register', 3600, 30);
+
+        if (password !== verifyPassword) throw new VerifyPasswordError();
+        if (await user.getByUname('system', uname)) throw new UserAlreadyExistError(uname);
+
+        await oplog.log(this, 'user.register', {});
+
+        const uid = await user.create(uname, password, undefined, this.request.ip);
+
+        if (this.session.viewLang) {
+            await user.setById(uid, { viewLang: this.session.viewLang });
+        }
+
+        await successfulAuth.call(this, await user.getById(domainId, uid));
+        this.response.redirect = this.domain.registerRedirect || this.url('home_settings', { category: 'preference' });
     }
 }
 
@@ -324,81 +303,15 @@ class UserRegisterWithCodeHandler extends Handler {
         if (provider.lockUsername) uname = this.tdoc.username;
         if (!Types.Username[1](uname)) throw new ValidationError('uname');
         if (password !== verify) throw new VerifyPasswordError();
-        const randomEmail = `${randomstring(12)}@invalid.local`; // some random email to remove in the future
-        const uid = await user.create(this.tdoc.mail || randomEmail, uname, password, undefined, this.request.ip);
+        const uid = await user.create(uname, password, undefined, this.request.ip);
         await token.del(code, token.TYPE_REGISTRATION);
-        const [id, mailDomain] = this.tdoc.mail.split('@');
         const $set: any = this.tdoc.set || {};
-        if (mailDomain === 'qq.com' && !Number.isNaN(+id)) {
-            $set.avatar = `qq:${id}`;
-            $set.qq = `${id}`;
-        }
         if (this.session.viewLang) $set.viewLang = this.session.viewLang;
         if (Object.keys($set).length) await user.setById(uid, $set);
         if (Object.keys(this.tdoc.setInDomain || {}).length) await domain.setUserInDomain(domainId, uid, this.tdoc.setInDomain);
         await this.ctx.oauth.set(this.tdoc.identity.platform, this.tdoc.identity.id, uid);
         await successfulAuth.call(this, await user.getById(domainId, uid));
         this.response.redirect = this.tdoc.redirect || this.url('home_settings', { category: 'preference' });
-    }
-}
-
-class UserLostPassHandler extends Handler {
-    noCheckPermView = true;
-
-    async get() {
-        this.response.template = 'user_lostpass.html';
-    }
-
-    @param('mail', Types.Email)
-    async post(domainId: string, mail: string) {
-        if (!system.get('smtp.user')) throw new SystemError('Cannot send mail');
-        const udoc = await user.getByEmail('system', mail);
-        if (!udoc) throw new UserNotFoundError(mail);
-        await Promise.all([
-            this.limitRate('send_mail', 3600, 30),
-            this.limitRate('send_mail', 60, 1, mail),
-            oplog.log(this, 'user.lostpass', {}),
-        ]);
-        const [tid] = await token.add(
-            token.TYPE_LOSTPASS,
-            system.get('session.unsaved_expire_seconds'),
-            { uid: udoc._id },
-        );
-        const prefix = this.domain.host
-            ? `${this.domain.host instanceof Array ? this.domain.host[0] : this.domain.host}`
-            : system.get('server.url');
-        const m = await this.renderHTML('user_lostpass_mail.html', {
-            url: `/lostpass/${tid}`,
-            url_prefix: prefix.endsWith('/') ? prefix.slice(0, -1) : prefix,
-            uname: udoc.uname,
-        });
-        await sendMail(mail, 'Lost Password', 'user_lostpass_mail', m.toString());
-        this.response.template = 'user_lostpass_mail_sent.html';
-    }
-}
-
-class UserLostPassWithCodeHandler extends Handler {
-    noCheckPermView = true;
-
-    async get({ domainId, code }) {
-        const tdoc = await token.get(code, token.TYPE_LOSTPASS);
-        if (!tdoc) throw new InvalidTokenError(token.TYPE_TEXTS[token.TYPE_LOSTPASS], code);
-        const udoc = await user.getById(domainId, tdoc.uid);
-        this.response.body = { uname: udoc.uname };
-        this.response.template = 'user_lostpass_with_code.html';
-    }
-
-    @param('code', Types.String)
-    @param('password', Types.Password)
-    @param('verifyPassword', Types.Password)
-    async post(domainId: string, code: string, password: string, verifyPassword: string) {
-        const tdoc = await token.get(code, token.TYPE_LOSTPASS);
-        if (!tdoc) throw new InvalidTokenError(token.TYPE_TEXTS[token.TYPE_LOSTPASS], code);
-        if (password !== verifyPassword) throw new VerifyPasswordError();
-        await user.setById(tdoc.uid, { authenticators: [], tfa: false });
-        await user.setPassword(tdoc.uid, password);
-        await token.del(code, token.TYPE_LOSTPASS);
-        this.response.redirect = this.url('homepage');
     }
 }
 
@@ -525,20 +438,10 @@ class OauthCallbackHandler extends Handler {
             delete this.session.oauthRedirect;
             return;
         }
-        const udoc = await user.getByEmail('system', r.email);
-        if (udoc) {
-            await Promise.all(ids.map((i) => this.ctx.oauth.set(args.type, i, udoc._id)));
-            await successfulAuth.call(this, udoc);
-            this.response.redirect = this.session.oauthRedirect || this.url('homepage');
-            delete this.session.oauthRedirect;
-            return;
-        }
         if (!provider.canRegister) throw new ForbiddenError('No bound account found');
         this.checkPriv(PRIV.PRIV_REGISTER_USER);
         let username = '';
         r.uname ||= [];
-        const mailDomain = r.email.split('@')[1];
-        if (await BlackListModel.get(`mail::${mailDomain}`)) throw new BlacklistedError(mailDomain);
         for (const uname of r.uname) {
             // eslint-disable-next-line no-await-in-loop
             const nudoc = await user.getByUname('system', uname);
@@ -555,7 +458,6 @@ class OauthCallbackHandler extends Handler {
             token.TYPE_REGISTRATION,
             system.get('session.unsaved_expire_seconds'),
             {
-                mail: r.email,
                 username,
                 redirect: this.domain.registerRedirect,
                 set,
@@ -595,11 +497,9 @@ const UserApi = {
     user: Query(Schema.object({
         id: Schema.number().step(1),
         uname: Schema.string(),
-        mail: Schema.string(),
         domainId: Schema.string().required(),
     }), (c, arg) => {
         if (arg.id) return user.getById(arg.domainId, arg.id);
-        if (arg.mail) return user.getByEmail(arg.domainId, arg.mail);
         if (arg.uname) return user.getByUname(arg.domainId, arg.uname);
         return user.getById(arg.domainId, c.user._id);
     }),
@@ -623,15 +523,14 @@ const UserApi = {
             if (notFound.length > 50) return result; // reject if too many
             for (const i of notFound) {
                 // eslint-disable-next-line no-await-in-loop
-                const udoc = await user.getByUname(arg.domainId, i.toString()) || await user.getByEmail(arg.domainId, i.toString());
+                const udoc = await user.getByUname(arg.domainId, i.toString());
                 if (udoc) result.push(udoc);
             }
             return result;
         }
         if (!arg.search) return [];
         const udoc = await user.getById(arg.domainId, +arg.search)
-            || await user.getByUname(arg.domainId, arg.search)
-            || await user.getByEmail(arg.domainId, arg.search);
+            || await user.getByUname(arg.domainId, arg.search);
         const udocs: User[] = arg.exact
             ? []
             : await user.getPrefixList(arg.domainId, arg.search, Math.min(arg.limit || 10, 10));
@@ -662,24 +561,11 @@ export async function apply(ctx: Context) {
     ctx.Route('user_register', '/register', UserRegisterHandler, PRIV.PRIV_REGISTER_USER);
     ctx.Route('user_register_with_code', '/register/:code', UserRegisterWithCodeHandler, PRIV.PRIV_REGISTER_USER);
     ctx.Route('user_logout', '/logout', UserLogoutHandler, PRIV.PRIV_USER_PROFILE);
-    ctx.Route('user_lostpass', '/lostpass', UserLostPassHandler);
-    ctx.Route('user_lostpass_with_code', '/lostpass/:code', UserLostPassWithCodeHandler);
     ctx.Route('user_delete', '/user/delete', UserDeleteHandler, PRIV.PRIV_USER_PROFILE);
     ctx.Route('user_detail', '/user/:uid', UserDetailHandler);
     if (system.get('server.contestmode')) {
         ctx.Route('contest_mode', '/contestmode', ContestModeHandler, PRIV.PRIV_EDIT_SYSTEM);
     }
-    ctx.oauth.provide('mail', {
-        text: 'Mail',
-        name: 'mail',
-        hidden: true,
-        async get() {
-            throw new NotFoundError();
-        },
-        async callback() {
-            throw new NotFoundError();
-        },
-    });
     await ctx.inject(['api'], ({ api }) => {
         api.provide(UserApi);
     });

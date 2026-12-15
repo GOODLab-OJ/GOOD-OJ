@@ -77,7 +77,7 @@ All Training Plans: 所有训练计划
 All: 全部
 Allow builtin-login: 启用内置登录
 Allow users send messages: 允许用户使用私信
-Allow using gravatar:email qq:id github:name url:link format.: 允许使用 gravatar:email，qq:id，github:name，url:link 格式。
+Allow using qq:id github:name url:link format.: 允许使用 qq:id，github:name，url:link 格式。
 Allowed langs: 域内允许使用的提交语言
 Always granted all privileges: 总是拥有所有权限
 An error has occurred.: 发生了一个错误。

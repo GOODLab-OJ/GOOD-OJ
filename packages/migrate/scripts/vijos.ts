@@ -24,9 +24,7 @@ const tasks = {
         hash: doc.hash.split('|')[1],
         hashType: doc.hash.split('|')[0] === 'vj4' ? 'hydro' : doc.hash.split('|')[0],
         priv: doc.priv,
-        avatar: `gravatar:${doc.gravatar}`,
-        mail: doc.mail,
-        mailLower: doc.mail_lower,
+        avatar: '',
         regat: doc.regat,
         regip: doc.regip,
         loginat: doc.loginat,
@@ -253,10 +251,7 @@ const tasks = {
                 return res;
             },
         },
-        gravatar: {
-            field: 'avatar',
-            processer: (gravatar) => `gavatar:${gravatar}`,
-        },
+        gravatar: null,
         bulletin: 'bulletin',
     },
     'fs.files': async (doc) => doc,

@@ -103,7 +103,7 @@ const page = new NamedPage('home_messages', () => {
     if (!target) return;
     const user = await api(
       'users', { search: target, exact: true },
-      ['_id', 'uname', 'avatarUrl', 'mail'],
+      ['_id', 'uname', 'avatarUrl'],
     );
     if (!user?.length) return;
     createDialog(user[0]);
