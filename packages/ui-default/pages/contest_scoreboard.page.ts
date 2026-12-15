@@ -64,9 +64,20 @@ const page = new NamedPage(['contest_scoreboard'], async () => {
 
   const beginAt = new Date(UiContext.tdoc.beginAt).getTime();
   const endAt = new Date(UiContext.tdoc.endAt).getTime();
+  const serverTime = Number(UiContext.scoreboardServerTime);
+  const offset = serverTime - Date.now();
+
+  if (serverTime < endAt) {
+    const timer = setInterval(() => {
+      if (Date.now() + offset >= endAt) {
+        clearInterval(timer);
+        window.location.reload();
+      }
+    }, 1000);
+  }
   async function updateScoreboard() {
-    const now = Date.now();
-    if (beginAt <= now && now <= endAt) {
+    const now = Date.now() + offset;
+    if (beginAt <= now && now < endAt) {
       await pjax.request({ url: UiContext.scoreboardUrl || '', push: false });
       await update();
     }

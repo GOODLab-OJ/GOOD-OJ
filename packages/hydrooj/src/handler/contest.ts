@@ -844,10 +844,8 @@ export class ContestScoreboardHandler extends ContestDetailBaseHandler {
         if (contest.RULES[this.tdoc.rule].hidden && !contest.RULES[this.tdoc.rule].features?.includes('scoreboard')) {
             throw new ContestNotFoundError(domainId, tid);
         }
-        if (!this.user.own(this.tdoc)) {
-            if (!contest.canShowScoreboard.call(this, this.tdoc, true)) throw new ContestScoreboardHiddenError(tid);
-            if (contest.isNotStarted(this.tdoc)) throw new ContestNotLiveError(domainId, tid);
-        }
+        if (!contest.canShowScoreboard.call(this, this.tdoc, true)) throw new ContestScoreboardHiddenError(tid);
+        if (!this.user.own(this.tdoc) && contest.isNotStarted(this.tdoc)) throw new ContestNotLiveError(domainId, tid);
         const view = this.ctx.scoreboard.getView(viewId);
         if (!view) throw new NotFoundError(`View ${viewId} not found`);
         const args = {};
