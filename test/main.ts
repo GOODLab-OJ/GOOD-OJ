@@ -50,6 +50,8 @@ describe('App', () => {
 
     it('Guest cannot access problem list', () => agent.get('/p')
         .expect(302).expect('Location', /^\/login\?/));
+    it('Guest cannot access record list', () => agent.get('/record')
+        .expect(302).expect('Location', /^\/login\?/));
 
     it('GET /d/homecheck/', async () => {
         const { DomainModel } = require('hydrooj');
@@ -58,6 +60,8 @@ describe('App', () => {
             .expect(302).expect('Location', `/d/${id}/contest`);
         await agent.get(`/d/${id}/contest`).expect(200);
         await agent.get(`/d/${id}/p`)
+            .expect(302).expect('Location', /^\/d\/homecheck\/login\?/);
+        await agent.get(`/d/${id}/record`)
             .expect(302).expect('Location', /^\/d\/homecheck\/login\?/);
         await agent.get(`/d/${id}/ranking`).expect(404);
         await agent.get(`/d/${id}/contest/team`).expect(404);
@@ -95,7 +99,18 @@ describe('App', () => {
     it('API registered user', async () => {
         await agent.get('/api/user?args={"id":2}&projection=uname').expect({ uname: 'root' });
     });
+    it('Student cannot access global records', async () => {
+        const { httpServer, UserModel } = require('hydrooj');
+        const student = supertest.agent(httpServer);
+        const uid = await UserModel.create('student_test', '123456');
 
+        await student.post('/login')
+            .send({ uname: 'student_test', password: '123456' })
+            .expect(302);
+
+        await student.get('/record').expect(403);
+        await student.get(`/record?uidOrName=${uid}`).expect(403);
+    });
     // TODO add more tests
 
     const results: Record<string, autocannon.Result> = {};

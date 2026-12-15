@@ -45,17 +45,26 @@ Exported from <a href="{{ model.system.get('server.url') }}">{{ model.system.get
     <tr>
       {%- for column in row -%}
         <td>
+          {% set canViewRecord = handler.user.hasPerm(perm.PERM_VIEW_RECORD) %}
           {% if column.type == 'record' and column.raw %}
-            <a href="{{ model.system.get('server.url') }}{{ url('record_detail', rid=column.raw).substr(1,9999) }}">
+            {% if canViewRecord %}
+              <a href="{{ model.system.get('server.url') }}{{ url('record_detail', rid=column.raw).substr(1,9999) }}">
+            {% endif %}
               <span style="font-weight:bold;color:{{ utils.status.getScoreColor(column.score|default(column.value)) }}">{{ column.value|string|nl2br|safe }}</span>
-            </a>
+            {% if canViewRecord %}
+              </a>
+            {% endif %}
           {% elif column.type == 'records' %}
             {%- for record in column.raw -%}
               {% if loop.index0 %}/{% endif %}
               {% if record.raw %}
-                <a href="{{ model.system.get('server.url') }}{{ url('record_detail', rid=record.raw).substr(1,9999) }}">
+                {% if canViewRecord %}
+                  <a href="{{ model.system.get('server.url') }}{{ url('record_detail', rid=record.raw).substr(1,9999) }}">
+                {% endif %}
                   <span style="font-weight:bold;color:{{ utils.status.getScoreColor(record.score|default(record.value)) }}">{{ record.value|string|nl2br|safe }}</span>
-                </a>
+                {% if canViewRecord %}
+                  </a>
+                {% endif %}
               {% else %}
                 {{ record.value|string|nl2br|safe }}
               {% endif %}

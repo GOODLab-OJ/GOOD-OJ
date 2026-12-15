@@ -10,7 +10,8 @@
     <div class="section__header">
       <h1 class="section__title">
       {{ tdoc.title }}&nbsp;&nbsp;
-      {%- for ext in ['HTML', 'CSV', 'Ghost'] -%}
+      {%- set exportFormats = ['HTML', 'CSV', 'Ghost'] if handler.user.hasPerm(perm.PERM_VIEW_RECORD) else ['HTML', 'CSV'] -%}
+      {%- for ext in exportFormats -%}
         <a class="button" target="_blank" href="{{ url(type + '_scoreboard_view', tid=tdoc.docId, view=ext.toLowerCase()) }}">
           <span class="icon icon-download"></span> {{ _('Export as {0}').format(ext) }}
         </a>

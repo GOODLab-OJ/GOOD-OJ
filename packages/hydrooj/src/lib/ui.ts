@@ -45,13 +45,7 @@ export function getNodes(name: UIInjectableFields) {
 
 inject('Nav', 'problem_main', { prefix: 'problem' }, PERM.PERM_VIEW_PROBLEM);
 inject('Nav', 'contest_main', { prefix: 'contest' }, PERM.PERM_VIEW_CONTEST);
-inject('Nav', 'record_main', {
-    prefix: 'record',
-    query: (handler) => (handler.user.hasPriv(PRIV.PRIV_USER_PROFILE)
-        ? ({ uidOrName: handler.user._id })
-        : ({})),
-}, (handler) => (handler.user.hasPriv(PRIV.PRIV_USER_PROFILE)
-    ? true : handler.user.hasPerm(PERM.PERM_VIEW_RECORD)));
+inject('Nav', 'record_main', { prefix: 'record' }, PERM.PERM_VIEW_RECORD);
 inject('Nav', 'domain_dashboard', { prefix: 'domain' }, PERM.PERM_EDIT_DOMAIN);
 inject('Nav', 'manage_dashboard', { prefix: 'manage' }, PRIV.PRIV_EDIT_SYSTEM);
 inject('ProblemAdd', 'problem_create', { icon: 'add', text: 'Create Problem' });

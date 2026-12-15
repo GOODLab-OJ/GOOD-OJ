@@ -45,7 +45,15 @@ export class RecordListHandler extends ContestDetailBaseHandler {
         let invalid = false;
         this.response.template = 'record_main.html';
         const q: Filter<RecordDoc> = { contest: tid };
-        if (full) uidOrName = this.user._id.toString();
+        if (!this.user.hasPerm(PERM.PERM_VIEW_RECORD)) {
+            this.checkPriv(PRIV.PRIV_USER_PROFILE);
+            if (!tid || all || allDomain || stat) {
+                throw new PermissionError(PERM.PERM_VIEW_RECORD);
+            }
+            uidOrName ||= this.user._id.toString();
+        } else if (full) {
+            uidOrName = this.user._id.toString();
+        }
         if (uidOrName) {
             const udoc = await user.getById(domainId, +uidOrName)
                 || await user.getByUname(domainId, uidOrName);
@@ -57,12 +65,15 @@ export class RecordListHandler extends ContestDetailBaseHandler {
             tdoc = await contest.get(domainId, tid);
             this.tdoc = tdoc;
             if (!tdoc) throw new ContestNotFoundError(domainId, pid);
-            if (!contest.canShowScoreboard.call(this, tdoc, true)) throw new PermissionError(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
             const viewingSelf = q.uid === this.user._id;
+            if (!viewingSelf && !contest.canShowScoreboard.call(this, tdoc, true)) {
+                throw new PermissionError(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
+            }
             if (!contest[viewingSelf ? 'canShowSelfRecord' : 'canShowRecord'].call(this, tdoc, true)) {
                 throw new PermissionError(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
             }
             if (!(await contest.getStatus(domainId, tid, this.user._id))?.attend) {
+                this.checkPerm(PERM.PERM_VIEW_RECORD);
                 const name = "You haven't attended this contest yet.";
                 notification.push({ name, args: { type: 'note' }, checker: () => true });
             }
@@ -133,7 +144,22 @@ export class RecordDetailHandler extends ContestDetailBaseHandler {
     async prepare(domainId: string, rid: ObjectId) {
         this.rdoc = await record.get(domainId, rid);
         if (!this.rdoc) throw new RecordNotFoundError(rid);
-        if (this.rdoc.uid !== this.user._id) this.checkPerm(PERM.PERM_VIEW_RECORD);
+        if (this.user.hasPerm(PERM.PERM_VIEW_RECORD)) return;
+        this.checkPriv(PRIV.PRIV_USER_PROFILE);
+
+        const tid = this.rdoc.contest;
+        if (this.rdoc.uid !== this.user._id || !tid
+            || tid.equals(record.RECORD_PRETEST) || tid.equals(record.RECORD_GENERATE)) {
+            throw new PermissionError(PERM.PERM_VIEW_RECORD);
+        }
+
+        if (!this.tdoc) await this.__prepare(domainId, tid);
+        if (!this.tdoc || !tid.equals(this.tdoc.docId) || !this.tsdoc?.attend) {
+            throw new PermissionError(PERM.PERM_VIEW_RECORD);
+        }
+        if (!contest.canShowSelfRecord.call(this, this.tdoc, true)) {
+            throw new PermissionError(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
+        }
     }
 
     async download() {
@@ -276,11 +302,33 @@ export class RecordMainConnectionHandler extends ConnectionHandler {
         domainId: string, tid?: ObjectId, pid?: string | number, uidOrName?: string,
         status?: number, pretest = false, all = false, allDomain = false, noTemplate = false,
     ) {
+        const selfOnly = !this.user.hasPerm(PERM.PERM_VIEW_RECORD);
+        if (selfOnly) {
+            this.checkPriv(PRIV.PRIV_USER_PROFILE);
+            if (!tid || all || allDomain || noTemplate) {
+                throw new PermissionError(PERM.PERM_VIEW_RECORD);
+            }
+            if (!(await contest.getStatus(domainId, tid, this.user._id))?.attend) {
+                throw new PermissionError(PERM.PERM_VIEW_RECORD);
+            }
+            uidOrName ||= this.user._id.toString();
+        }
         if (tid) {
             this.tdoc = await contest.get(domainId, tid);
             if (!this.tdoc) throw new ContestNotFoundError(domainId, tid);
-            if (pretest || contest.canShowScoreboard.call(this, this.tdoc, true)) this.tid = tid.toHexString();
-            else throw new PermissionError(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
+            if (this.tdoc.assign?.length && !this.user.own(this.tdoc) && !this.user.hasPerm(PERM.PERM_VIEW_HIDDEN_CONTEST)) {
+                const groups = await user.listGroup(domainId, this.user._id);
+                if (!new Set(this.tdoc.assign).intersection(new Set(groups.map((i) => i.name))).size) {
+                    throw new PermissionError(PERM.PERM_VIEW_RECORD);
+                }
+            }
+            const canView = selfOnly
+                ? contest.canShowSelfRecord.call(this, this.tdoc, true)
+                : contest.canShowScoreboard.call(this, this.tdoc, true);
+            if (!pretest && !canView) {
+                throw new PermissionError(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
+            }
+            this.tid = tid.toHexString();
             if (!this.user.own(this.tdoc) && !this.user.hasPerm(PERM.PERM_EDIT_CONTEST)) {
                 this.applyProjection = true;
             }
@@ -305,6 +353,9 @@ export class RecordMainConnectionHandler extends ConnectionHandler {
             if (pdoc) this.pid = pdoc.docId;
             else throw new ProblemNotFoundError(domainId, pid);
         }
+        if (selfOnly && pretest && !this.tdoc.pids.includes(this.pid)) {
+            throw new PermissionError(PERM.PERM_VIEW_RECORD);
+        }
         if (status) this.status = status;
         if (all) {
             this.checkPerm(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
@@ -321,13 +372,22 @@ export class RecordMainConnectionHandler extends ConnectionHandler {
     async message(msg: { rids: string[] }) {
         if (!(msg.rids instanceof Array)) return;
         const rids = msg.rids.map((id) => new ObjectId(id));
-        const rdocs = await record.getMulti(this.args.domainId, { _id: { $in: rids } })
+        const q: Filter<RecordDoc> = { _id: { $in: rids } };
+        if (!this.user.hasPerm(PERM.PERM_VIEW_RECORD)) {
+            if (!this.tdoc) return;
+            q.uid = this.user._id;
+            q.contest = this.tdoc.docId;
+        }
+        const rdocs = await record.getMulti(this.args.domainId, q)
             .project<RecordDoc>(buildProjection(record.PROJECTION_LIST)).toArray();
         for (const rdoc of rdocs) this.onRecordChange(rdoc);
     }
 
     @subscribe('record/change')
     async onRecordChange(rdoc: RecordDoc) {
+        if (!this.user.hasPerm(PERM.PERM_VIEW_RECORD)) {
+            if (!this.tid || rdoc.uid !== this.user._id) return;
+        }
         if (!this.allDomain) {
             if (rdoc.domainId !== this.args.domainId) return;
             if (!this.pretest && rdoc.contest?.toString() === '0'.repeat(24)) return;
@@ -395,16 +455,34 @@ export class RecordDetailConnectionHandler extends ConnectionHandler {
         const rdoc = await record.get(domainId, rid);
         if (!rdoc) return;
         const isOwnRecord = rdoc.uid === this.user._id;
-        if (rdoc.contest && ![record.RECORD_GENERATE, record.RECORD_PRETEST].some((i) => i.toHexString() === rdoc.contest.toHexString())) {
-            this.tdoc = await contest.get(domainId, rdoc.contest);
-            let canView = this.user.own(this.tdoc);
-            canView ||= contest.canShowRecord.call(this, this.tdoc);
-            canView ||= isOwnRecord && contest.canShowSelfRecord.call(this, this.tdoc);
+        const selfOnly = !this.user.hasPerm(PERM.PERM_VIEW_RECORD);
+        const tid = rdoc.contest;
+        const isContest = tid && !record.RECORD_PRETEST.equals(tid) && !record.RECORD_GENERATE.equals(tid);
+
+        if (selfOnly) {
+            this.checkPriv(PRIV.PRIV_USER_PROFILE);
+            if (!isOwnRecord || !isContest || noTemplate || (this.args.tid && !tid.equals(this.args.tid))) {
+                throw new PermissionError(PERM.PERM_VIEW_RECORD);
+            }
+        }
+
+        if (isContest) {
+            this.tdoc = await contest.get(domainId, tid);
+            this.tsdoc = await contest.getStatus(domainId, tid, this.user._id);
+            if (selfOnly && !this.tsdoc?.attend) throw new PermissionError(PERM.PERM_VIEW_RECORD);
+            if (this.tdoc.assign?.length && !this.user.own(this.tdoc) && !this.user.hasPerm(PERM.PERM_VIEW_HIDDEN_CONTEST)) {
+                const groups = await user.listGroup(domainId, this.user._id);
+                if (!new Set(this.tdoc.assign).intersection(new Set(groups.map((i) => i.name))).size) {
+                    throw new PermissionError(PERM.PERM_VIEW_RECORD);
+                }
+            }
+
+            const canView = (isOwnRecord && contest.canShowSelfRecord.call(this, this.tdoc))
+                || (!selfOnly && (this.user.own(this.tdoc) || contest.canShowRecord.call(this, this.tdoc)));
             if (!canView) throw new PermissionError(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
             if (!this.user.own(this.tdoc) && !this.user.hasPerm(PERM.PERM_EDIT_CONTEST)) {
                 this.applyProjection = true;
             }
-            this.tsdoc = await contest.getStatus(domainId, this.tdoc.docId, this.user._id);
         }
         const [pdoc, self] = await Promise.all([
             problem.get(rdoc.domainId, rdoc.pid),
@@ -441,6 +519,10 @@ export class RecordDetailConnectionHandler extends ConnectionHandler {
     // eslint-disable-next-line
     async onRecordChange(rdoc: RecordDoc, $set?: any, $push?: any) {
         if (rdoc._id.toString() !== this.rid) return;
+        if (!this.user.hasPerm(PERM.PERM_VIEW_RECORD)) {
+            if (rdoc.uid !== this.user._id) return;
+            if (!this.tdoc || !this.tdoc.docId.equals(rdoc.contest)) return;
+        }
         if (this.disconnectTimeout) {
             clearTimeout(this.disconnectTimeout);
             this.disconnectTimeout = null;

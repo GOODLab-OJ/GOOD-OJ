@@ -96,6 +96,7 @@ export class User {
         this.perm = dudoc.perm || 0n; // This is a fallback for unknown user
         if (this.uname !== 'root' || this.priv !== PRIV.PRIV_ALL) {
             this.perm &= ~PERM.PERM_VIEW_PROBLEM;
+            this.perm &= ~PERM.PERM_VIEW_RECORD;
         }
         this.scope = typeof scope === 'string' ? BigInt(scope) : scope;
         this.role = dudoc.role || 'default';

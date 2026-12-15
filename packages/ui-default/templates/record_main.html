@@ -18,29 +18,39 @@
           <h1 class="section__title">{{ _('Filter') }}</h1>
           <div class="section__tools">
             <button type="submit" class="primary button"><span class="icon icon-filter"></span> {{ _('Filter') }}</button>
-            <a href="{{ url('record_main') }}" class="button">{{ _('Reset') }}</a>
+            {% if handler.user.hasPerm(perm.PERM_VIEW_RECORD) %}
+              <a href="{{ url('record_main') }}" class="button">{{ _('Reset') }}</a>
+            {% else %}
+              <a href="{{ url('record_main', query={tid:filterTid, uidOrName:handler.user._id}) }}" class="button">{{ _('Reset') }}</a>
+            {% endif %}
           </div>
         </div>
         <div class="section__body">
           <div class="row">
-            <div class="medium-2 columns">
-              <label class="filter-user">
-                {{ _('By Username / UID') }}
-                <input name="uidOrName" type="text" class="textbox" value="{{ filterUidOrName }}" autocomplete="off" data-autofocus>
-              </label>
-            </div>
+            {% if handler.user.hasPerm(perm.PERM_VIEW_RECORD) %}
+              <div class="medium-2 columns">
+                <label class="filter-user">
+                  {{ _('By Username / UID') }}
+                  <input name="uidOrName" type="text" class="textbox" value="{{ filterUidOrName }}" autocomplete="off" data-autofocus>
+                </label>
+              </div>
+            {% endif %}
             <div class="medium-2 columns">
               <label>
                 {{ _('By Problem') }}
                 <input name="pid" type="text" class="textbox" value="{{ filterPid }}">
               </label>
             </div>
-            <div class="medium-2 columns">
-              <label>
-                {{ _('By Contest') }}
-                <input name="tid" type="text" class="textbox" value="{{ filterTid }}">
-              </label>
-            </div>
+            {% if handler.user.hasPerm(perm.PERM_VIEW_RECORD) %}
+              <div class="medium-2 columns">
+                <label>
+                  {{ _('By Contest') }}
+                  <input name="tid" type="text" class="textbox" value="{{ filterTid }}">
+                </label>
+              </div>
+            {% else %}
+              <input name="tid" type="hidden" value="{{ filterTid }}">
+            {% endif %}
             <div class="medium-3 columns">
               <label>
                 {{ _('By Language') }}

@@ -20,12 +20,14 @@
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_user', tid=tdoc.docId) }}">
         <span class="icon icon-user"></span> {{ _('Attendee Manage') }}
       </a></li>
-      <li class="menu__item"><a class="menu__link" href="{{ url('contest_code', tid=tdoc.docId) }}" data-no-instant>
-        <span class="icon icon-download"></span> {{ _('Export All Code') }}
-      </a></li>
-      <li class="menu__item"><a class="menu__link" href="{{ url('record_main', query={tid:tdoc.docId}) }}">
-        <span class="icon icon-flag"></span> {{ _('All Submissions') }}
-      </a></li>
+      {% if handler.user.hasPerm(perm.PERM_VIEW_RECORD) %}
+        <li class="menu__item"><a class="menu__link" href="{{ url('contest_code', tid=tdoc.docId) }}" data-no-instant>
+          <span class="icon icon-download"></span> {{ _('Export All Code') }}
+        </a></li>
+        <li class="menu__item"><a class="menu__link" href="{{ url('record_main', query={tid:tdoc.docId}) }}">
+          <span class="icon icon-flag"></span> {{ _('All Submissions') }}
+        </a></li>
+      {% endif %}
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_balloon', tid=tdoc.docId) }}">
         <span class="icon icon-balloon"></span> {{ _('Balloon Status') }}
       </a></li>

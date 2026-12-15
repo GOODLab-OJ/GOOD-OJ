@@ -33,9 +33,12 @@ const page = new NamedPage('record_main', async () => {
       $newTr.trigger('vjContentNew');
     }
   };
-  UserSelectAutoComplete.getOrConstruct($('[name="uidOrName"]'), {
-    clearDefaultValue: false,
-  });
+  const $userInput = $('[name="uidOrName"]');
+  if ($userInput.length) {
+    UserSelectAutoComplete.getOrConstruct($userInput, {
+      clearDefaultValue: false,
+    });
+  }
   ProblemSelectAutoComplete.getOrConstruct($('[name="pid"]'), {
     clearDefaultValue: false,
   });

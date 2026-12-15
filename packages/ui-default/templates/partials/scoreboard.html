@@ -41,7 +41,7 @@
         </tr>
       </thead>
       <tbody>
-      {%- set canViewAll = handler.user.own(tdoc) or model.contest.canShowRecord.call(handler, tdoc) -%}
+      {%- set canViewAll = handler.user.hasPerm(perm.PERM_VIEW_RECORD) and (handler.user.own(tdoc) or model.contest.canShowRecord.call(handler, tdoc)) -%}
       {%- for row in rows -%}{%- if loop.index0 > 0 -%}
         <tr>
           {%- for column in row -%}
@@ -49,7 +49,7 @@
             {%- if column.type == 'rank' -%}
               <span class="{{ 'rank--unrank' if column.value == '0' else 'rank--normal' }}">{{ '*' if column.value == '0' else column.value|string|nl2br|safe }}</span>
             {%- elif column.type == 'user' -%}
-              {%- set canView = canViewAll or handler.user._id == column.raw -%}
+              {%- set canView = canViewAll or (tsdoc.attend and handler.user._id == column.raw and model.contest.canShowSelfRecord.call(handler, tdoc)) -%}
               <button class="star user--{{ column.raw }}" data-uid="{{ column.raw }}">
                 <span class="starred--hide"><span class="icon icon-star--outline" data-tooltip="{{ _('Star') }}"></span></span>
                 <span class="starred--show"><span class="icon icon-star" data-tooltip="{{ _('Unstar') }}"></span></span>

@@ -305,7 +305,7 @@ export class ContestProblemListHandler extends ContestDetailBaseHandler {
         };
         this.response.template = 'contest_problemlist.html';
         this.response.body.showScore = Object.values(this.tdoc.score || {}).some((i) => i && i !== 100);
-        if (!this.tsdoc) return;
+        if (!this.tsdoc || (!this.tsdoc.attend && !this.user.hasPerm(PERM.PERM_VIEW_RECORD))) return;
         if (this.tsdoc.attend && !this.tsdoc.startAt && contest.isOngoing(this.tdoc)) {
             await contest.setStatus(domainId, tid, this.user._id, { startAt: new Date() });
             this.tsdoc.startAt = new Date();
@@ -316,7 +316,7 @@ export class ContestProblemListHandler extends ContestDetailBaseHandler {
         const canViewRecord = contest.canShowSelfRecord.call(this, this.tdoc);
         this.response.body.canViewRecord = canViewRecord;
         const rids = psdocs.map((i) => i.rid);
-        if (contest.isDone(this.tdoc) && canViewRecord) {
+        if (contest.isDone(this.tdoc) && canViewRecord && this.user.hasPerm(PERM.PERM_VIEW_RECORD)) {
             const correction = await problem.getListStatus(domainId, this.user._id, this.tdoc.pids);
             for (const pid in correction) {
                 if (this.tsdoc.detail?.[pid]?.rid === correction[pid].rid) delete correction[pid];
@@ -501,6 +501,7 @@ export class ContestCodeHandler extends Handler {
     @param('tid', Types.ObjectId)
     @param('all', Types.Boolean)
     async get(domainId: string, tid: ObjectId, all: boolean) {
+        this.checkPerm(PERM.PERM_VIEW_RECORD);
         await this.limitRate('contest_code', 60, 10);
         const [tdoc, tsdocs] = await contest.getAndListStatus(domainId, tid);
         if (!this.user.own(tdoc)) {
@@ -985,6 +986,7 @@ export async function apply(ctx: Context) {
         });
         scoreboard.addView('ghost', 'Ghost', { tdoc: 'tdoc' }, {
             async display({ tdoc }) {
+                this.checkPerm(PERM.PERM_VIEW_RECORD);
                 if (contest.isLocked(tdoc) && !this.user.own(tdoc)) {
                     this.checkPerm(PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD);
                 }

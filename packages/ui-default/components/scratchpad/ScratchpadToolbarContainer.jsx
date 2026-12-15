@@ -92,7 +92,11 @@ export default connect(mapStateToProps, mapDispatchToProps)(class ScratchpadTool
     if (this.props.recordsVisible) this.props.loadSubmissions();
   }
 
-  componentDidUpdate() {
+  componentDidUpdate(prevProps) {
+    if (!prevProps.recordsVisible && this.props.recordsVisible && UiContext.canViewRecord) {
+      this.props.loadSubmissions();
+    }
+
     if (this.props.pretestWaitSec > 0 || this.props.submitWaitSec > 0) {
       setTimeout(() => this.props.tick(), 1000);
     }

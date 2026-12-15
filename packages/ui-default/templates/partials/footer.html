@@ -10,7 +10,9 @@
           </span>
         </h1>
         <div class="footer__category__expander"><ul class="footer__category__list">
-          <li class="footer__category__item"><a href="{{ url('record_main') }}">{{ _('Judging Queue') }}</a></li>
+          {% if handler.user.hasPerm(perm.PERM_VIEW_RECORD) %}
+            <li class="footer__category__item"><a href="{{ url('record_main') }}">{{ _('Judging Queue') }}</a></li>
+          {% endif %}
           <li class="footer__category__item"><a href="{{ url('status') }}">{{ _('Service Status') }}</a></li>
         </ul></div>
       </div>
