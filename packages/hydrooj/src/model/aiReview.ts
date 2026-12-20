@@ -280,7 +280,7 @@ async function ensureOneRubric(tdoc: any, pid: number, budget: { deadline: numbe
     });
     doc = await collRubric.findOne({ _id: doc._id });
     try {
-        if (!getAiConfig().key) throw new AiCallError('ai_not_configured', '尚未配置 OPENAI_API_KEY');
+        if (!getAiConfig().key) throw new AiCallError('ai_not_configured', '尚未配置 DEEPSEEK_API_KEY，请写入 ~/.hydro/ai.env');
         const req = buildRubricPrompt({
             title: material.title, statement: material.statement, fullScore: material.fullScore,
             strictness, testGroups: material.testGroups,
@@ -609,7 +609,7 @@ async function analyzeItem(tdoc: any, item: any) {
         recordSummary: judgeSummary(rdoc),
     });
     try {
-        if (!getAiConfig().key) throw new AiCallError('ai_not_configured', '尚未配置 OPENAI_API_KEY');
+        if (!getAiConfig().key) throw new AiCallError('ai_not_configured', '尚未配置 DEEPSEEK_API_KEY，请写入 ~/.hydro/ai.env');
         const result = await askAi({ ...prompt, timeoutMs: 120000, maxInputChars: 60000 });
         const lineCount = code.split(/\r?\n/).length;
         const analysis = validateAnalysis(result.value, lineCount);
