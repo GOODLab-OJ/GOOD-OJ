@@ -71,12 +71,12 @@
       </div>
       <div class="section__body">
         <div class="ai-review-summary" id="ai-review-summary">正在加载…</div>
-        <p class="supplementary ai-review-description">AI 只给方法、覆盖上限 c 和建议 p；给分尺度会写进发给外部 AI 的评分提示词，影响它对 p 的建议。阅卷老师敲定 p 后，后端按 Δ = 题目满分 × max(0, c − a) × k × p 计算；未确认前成绩表继续使用机器分。</p>
+        <p class="supplementary ai-review-description">AI 只给方法、覆盖上限 c 和建议 p；给分尺度会写进发给外部 AI 的评分提示词，影响它对 p 的建议。阅卷老师敲定 p 后，后端按 Δ = 题目满分 × max(0, c − a) × k × p 计算；未确认前成绩表继续使用初始分。</p>
         <p class="supplementary ai-review-rule" id="ai-review-rule-note">折算率 k：<b id="ai-review-k"></b>　给分尺度：<b id="ai-review-strictness"></b></p>
         <div class="ai-review-actions">
           <button class="button rounded" data-state="suggested" id="tab-suggested">建议补分 <span id="count-suggested"></span></button>
           <button class="button rounded" data-state="adopted" id="tab-adopted">已采纳 <span id="count-adopted"></span></button>
-          <button class="button rounded" data-state="kept" id="tab-kept">保留机器分 <span id="count-kept"></span></button>
+          <button class="button rounded" data-state="kept" id="tab-kept">保留初始分 <span id="count-kept"></span></button>
           <button class="button rounded" data-state="failed">分析失败 <span id="count-failed"></span></button>
           <button class="button rounded" data-state="pending">处理中 <span id="count-processing"></span></button>
           <button class="button rounded" data-state="unreviewed" id="tab-unreviewed">未批改 <span id="count-unreviewed"></span></button>
@@ -109,7 +109,7 @@
         </div>
         <div class="ai-review-actions" id="bulk-toolbar">
           <button class="primary button rounded" id="bulk-accept" hidden>采纳勾选建议</button>
-          <button class="button rounded" id="bulk-keep" hidden>勾选项保留机器分</button>
+          <button class="button rounded" id="bulk-keep" hidden>勾选项保留初始分</button>
           <button class="button rounded" id="bulk-undo" hidden>撤销勾选题目</button>
           <button class="button rounded" id="bulk-retry" hidden>重试失败项</button>
           <span class="supplementary" id="selection-count"></span>
@@ -164,7 +164,7 @@
     const kept = it.decision === 'keep';
     const p = it.finalPPercent != null ? it.finalPPercent : (it.suggestedP != null ? it.suggestedP : '');
     let status = it.state;
-    if (it.state === 'analyzed') status = kept ? '已保留机器分' : accepted ? '已确认 p=' + it.finalPPercent + '%' : '待敲定 p';
+    if (it.state === 'analyzed') status = kept ? '已保留初始分' : accepted ? '已确认 p=' + it.finalPPercent + '%' : '待敲定 p';
     if (it.state === 'failed') status = '失败：' + (it.lastError && it.lastError.code || '');
     const deltaText = it.analysis ? ('建议 p=' + it.suggestedP + '%，预计 Δ=' + fmt(it.previewDelta)) : '';
     return '<tr data-id="' + esc(it.id) + '">'
@@ -191,7 +191,7 @@
     $('ai-review-summary').innerHTML = '<span class="stat">本场 ' + (s.total || 0) + ' 份单题答卷</span>'
       + '<span class="stat">未批改 ' + (s.unreviewed || 0) + '</span>'
       + '<span class="stat">已采纳 ' + (s.adopted || 0) + '</span>'
-      + '<span class="stat">保留机器分 ' + (s.kept || 0) + '</span>'
+      + '<span class="stat">保留初始分 ' + (s.kept || 0) + '</span>'
       + '<span class="stat">分析失败 ' + (s.failed || 0) + '</span>'
       + (s.processing ? '<span class="stat">处理中 ' + s.processing + '</span>' : '')
       + (s.skipped ? '<span class="stat" title="满分、未提交、空白代码、取消，或不在本次分析范围">无需复核 ' + s.skipped + '</span>' : '');

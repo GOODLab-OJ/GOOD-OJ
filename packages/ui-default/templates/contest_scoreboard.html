@@ -44,7 +44,7 @@
     </div>
     {% if tdoc.aiReview and tdoc.aiReview.enabled %}
     <div class="section__body">
-      <p class="supplementary">本场启用了 AI 辅助判题：<b>最终分 = 机器分 + 经阅卷老师确认的过程调整</b>；未确认的答卷仍按机器分计，过程调整不改变原始评测记录。</p>
+      <p class="supplementary">本场启用了 AI 辅助判题：<b>最终分 = 初始分 + 经阅卷老师确认的过程调整</b>；未确认的答卷仍按初始分计，过程调整不改变原始评测记录。</p>
     </div>
     {% endif %}
     {% include "partials/scoreboard.html" %}
