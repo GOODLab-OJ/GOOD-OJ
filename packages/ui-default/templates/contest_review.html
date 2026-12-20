@@ -1,6 +1,35 @@
 {% extends "layout/basic.html" %}
 {% block content %}
 {{ set(UiContext, 'tdoc', tdoc) }}
+<style>
+  #ai-review-app .section__header { align-items: center; }
+  #ai-review-app .section__body { line-height: 1.8; }
+  #ai-review-app .ai-review-summary { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 16px; font-weight: 600; margin: 4px 0 14px; line-height: 1.7; }
+  #ai-review-app .ai-review-summary .stat { white-space: nowrap; }
+  #ai-review-app .ai-review-description { margin: 0 0 10px; line-height: 1.8; max-width: 1100px; }
+  #ai-review-app .ai-review-rule { margin: 0 0 12px; font-size: 14px; line-height: 1.8; }
+  #ai-review-app .ai-review-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 16px 0 12px; }
+  #ai-review-app .ai-review-actions .button { margin: 0; }
+  #ai-review-app .ai-review-filters { display: flex; gap: 10px 20px; flex-wrap: wrap; align-items: center; margin: 12px 0 14px; }
+  #ai-review-app .ai-review-filters label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
+  #ai-review-app .ai-review-filters .select { min-width: 120px; margin: 0; }
+  #ai-review-app #ai-review-message { min-height: 26px; line-height: 1.7; margin: 10px 0; }
+  #ai-review-app .data-table th, #ai-review-app .data-table td { padding: 12px 8px; vertical-align: middle; }
+  #ai-review-app .data-table th { white-space: nowrap; }
+  #ai-review-app .ai-p-cell { min-width: 220px; }
+  #ai-review-app .ai-p-suggest { line-height: 1.7; margin-bottom: 6px; }
+  #ai-review-app .ai-p-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  #ai-review-app .ai-p-row .textbox { width: 76px; min-width: 76px; margin: 0; }
+  #ai-review-app .ai-p-estimate { color: #6b7280; font-size: 12px; line-height: 1.6; margin-top: 4px; }
+  #ai-review-app .ai-reason-cell { min-width: 220px; line-height: 1.7; white-space: normal; word-break: break-word; }
+  #ai-review-app .ai-status-cell { white-space: nowrap; line-height: 1.6; }
+  #ai-review-app .ai-op-cell { min-width: 148px; }
+  #ai-review-app .ai-op-buttons { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  #ai-review-app .ai-op-buttons .button { margin: 0; white-space: nowrap; text-align: center; }
+  #ai-review-app .ai-detail { padding: 16px 18px !important; line-height: 1.8; background: #f6f8fa; }
+  #ai-review-app .ai-detail p { margin: 6px 0; }
+  #ai-review-app .ai-detail pre { line-height: 1.65 !important; border-radius: 6px; }
+</style>
 <div class="row">
   <div class="medium-12 columns">
     <div class="section" id="ai-review-app"
@@ -28,10 +57,10 @@
         </div>
       </div>
       <div class="section__body">
-        <p class="ai-review-summary" id="ai-review-summary">正在加载…</p>
-        <p class="supplementary">AI 只给方法、覆盖上限 c 和建议 p；阅卷老师确认 p 后，后端按 Δ = 题目满分 × max(0, c − a) × k × p 计算。未确认前成绩表继续使用机器分。</p>
-        <p class="supplementary" id="ai-review-rule-note">折算率 k：<b id="ai-review-k"></b>　给分尺度：<b id="ai-review-strictness"></b></p>
-        <div class="ai-review-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">
+        <div class="ai-review-summary" id="ai-review-summary">正在加载…</div>
+        <p class="supplementary ai-review-description">AI 只给方法、覆盖上限 c 和建议 p；给分尺度会写进发给外部 AI 的评分提示词，影响它对 p 的建议。阅卷老师敲定 p 后，后端按 Δ = 题目满分 × max(0, c − a) × k × p 计算；未确认前成绩表继续使用机器分。</p>
+        <p class="supplementary ai-review-rule" id="ai-review-rule-note">折算率 k：<b id="ai-review-k"></b>　给分尺度：<b id="ai-review-strictness"></b></p>
+        <div class="ai-review-actions">
           <button class="button rounded" data-state="suggested" id="tab-suggested">建议补分 <span id="count-suggested"></span></button>
           <button class="button rounded" data-state="failed">分析失败 <span id="count-failed"></span></button>
           <button class="button rounded" data-state="pending">处理中</button>
@@ -39,7 +68,7 @@
           <button class="button rounded" id="open-rubric">查看本卷评分依据</button>
           {% if canManageAssignees %}<button class="button rounded" id="open-assignees">阅卷分配</button>{% endif %}
         </div>
-        <div class="ai-review-filters" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">
+        <div class="ai-review-filters">
           <label>题号 <select class="select" id="filter-pid"><option value="">全部</option>{% for pid in tdoc.pids %}<option value="{{ pid }}">#{{ pid }}</option>{% endfor %}</select></label>
           <label>错误类型 <select class="select" id="filter-error"><option value="">全部</option>
             <option value="compile_error">编译错误</option><option value="wrong_answer_logic">思路/逻辑错误</option>
@@ -59,7 +88,7 @@
             <tbody id="ai-review-tbody"><tr><td colspan="8">正在加载…</td></tr></tbody>
           </table>
         </div>
-        <div class="ai-review-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+        <div class="ai-review-actions">
           <button class="primary button rounded" id="bulk-accept">采纳勾选建议</button>
           <button class="button rounded" id="bulk-keep">勾选项保留机器分</button>
           <button class="button rounded" id="bulk-retry">重试失败项</button>
@@ -122,10 +151,10 @@
       + '<td><input type="checkbox" class="ai-item-check" value="' + esc(it.id) + '"></td>'
       + '<td>' + esc(it.candidateNo) + '</td><td>#' + esc(it.pid) + '</td>'
       + '<td>' + fmt(it.machineScore) + ' / ' + fmt(it.fullScore) + '</td>'
-      + '<td>' + (it.analysis ? '<div>' + esc(deltaText) + '</div><input type="number" class="textbox ai-p-input" min="0" max="100" step="1" value="' + esc(p) + '" style="width:80px"> % <div class="supplementary">按此 p 预计最终 ' + esc(fmt(previewFinal(it, Number(p || 0)))) + '</div>' : '—') + '</td>'
-      + '<td>' + esc(it.analysis ? it.analysis.reason : (it.lastError ? it.lastError.message : '')) + '</td>'
-      + '<td>' + esc(status) + '</td>'
-      + '<td>' + (it.state === 'analyzed' ? '<button class="button compact ai-view-btn">查看代码</button> <button class="button compact ai-set-p-btn">按我的 p 计算</button>' : (it.state === 'failed' ? '可勾选后重试' : '') ) + '</td>'
+      + '<td class="ai-p-cell">' + (it.analysis ? '<div class="ai-p-suggest">' + esc(deltaText) + '</div><div class="ai-p-row"><input type="number" class="textbox ai-p-input" min="0" max="100" step="1" value="' + esc(p) + '"><span>%</span></div><div class="ai-p-estimate">按此 p 预计最终 ' + esc(fmt(previewFinal(it, Number(p || 0)))) + '</div>' : '—') + '</td>'
+      + '<td class="ai-reason-cell">' + esc(it.analysis ? it.analysis.reason : (it.lastError ? it.lastError.message : '')) + '</td>'
+      + '<td class="ai-status-cell">' + esc(status) + '</td>'
+      + '<td class="ai-op-cell">' + (it.state === 'analyzed' ? '<div class="ai-op-buttons"><button class="button compact ai-view-btn">查看代码</button><button class="button compact ai-set-p-btn">按我的 p 计算</button></div>' : (it.state === 'failed' ? '可勾选后重试' : '') ) + '</td>'
       + '</tr><tr class="ai-detail-row" data-detail-for="' + esc(it.id) + '" hidden><td colspan="8" class="ai-detail"></td></tr>';
   }
   async function loadList() {
@@ -139,7 +168,11 @@
     $('ai-review-k').textContent = (state.k * 100) + '%';
     $('ai-review-strictness').textContent = (r.tdoc.aiReview && r.tdoc.aiReview.strictness) || 'moderate';
     const s = r.summary || {};
-    $('ai-review-summary').textContent = '本场 ' + (s.total || 0) + ' 份单题答卷　已沿用机器分 ' + (s.machineKept || 0) + '　建议补分 ' + (s.suggested || 0) + '　分析失败 ' + (s.failed || 0) + (s.processing ? '　处理中 ' + s.processing : '');
+    $('ai-review-summary').innerHTML = '<span class="stat">本场 ' + (s.total || 0) + ' 份单题答卷</span>'
+      + '<span class="stat">已沿用机器分 ' + (s.machineKept || 0) + '</span>'
+      + '<span class="stat">建议补分 ' + (s.suggested || 0) + '</span>'
+      + '<span class="stat">分析失败 ' + (s.failed || 0) + '</span>'
+      + (s.processing ? '<span class="stat">处理中 ' + s.processing + '</span>' : '');
     $('count-suggested').textContent = s.suggested || 0;
     $('count-failed').textContent = s.failed || 0;
     $('ai-review-tbody').innerHTML = r.items.length ? r.items.map(itemRow).join('') : '<tr><td colspan="8">没有符合条件的答卷</td></tr>';
@@ -207,7 +240,7 @@
     document.addEventListener('input', (e) => {
       if (e.target.classList.contains('ai-p-input')) {
         const it = state.items.find((x) => String(x.id) === e.target.closest('tr').dataset.id);
-        const tip = e.target.parentElement.querySelector('.supplementary');
+        const tip = e.target.closest('td').querySelector('.ai-p-estimate');
         if (tip && it) tip.textContent = '按此 p 预计最终 ' + fmt(previewFinal(it, Number(e.target.value || 0)));
       }
     });
