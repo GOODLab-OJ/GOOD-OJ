@@ -700,7 +700,8 @@ export async function getSummary(tdoc: any) {
     const items = await collItem.find({ domainId, tid }).toArray();
     const byKey: Record<string, any> = {};
     for (const it of items) byKey[`${it.uid}/${it.pid}`] = it;
-    let total = 0; let machineKept = 0; let suggested = 0; let failed = 0; let processing = 0; let adopted = 0;
+    let total = 0; let machineKept = 0; let suggested = 0; let failed = 0; let processing = 0;
+    let adopted = 0; let kept = 0; let unreviewed = 0;
     const k = tdoc.aiReview?.conversionPercent ?? 30;
     for (const ts of tsdocs) {
         for (const pid of tdoc.pids) {
@@ -710,6 +711,9 @@ export async function getSummary(tdoc: any) {
             if (it.state === 'failed') { failed++; continue; }
             if (it.state === 'waiting_judge' || it.state === 'queued' || it.state === 'running') { processing++; continue; }
             if (it.state === 'analyzed' && it.analysis) {
+                if (it.decision === 'accept' || it.decision === 'set-p') { adopted++; continue; }
+                if (it.decision === 'keep') { kept++; continue; }
+                unreviewed++;
                 const preview = computeFinalScore(it.machineScore, {
                     fullScore: getFullScore(tdoc, pid), actualCoverage: it.actualCoverage ?? 0,
                     coverageCeilingPercent: it.analysis.coverageCeilingPercent, conversionPercent: k,
@@ -717,13 +721,10 @@ export async function getSummary(tdoc: any) {
                 });
                 if (preview > it.machineScore) suggested++;
                 else machineKept++;
-                if (it.decision === 'accept' || it.decision === 'set-p' || (it.decision === 'keep' && it.confirmedFinal === it.machineScore)) {
-                    if (it.confirmedFinal > it.machineScore) adopted++;
-                }
             } else machineKept++;
         }
     }
-    return { total, machineKept, suggested, failed, processing, adopted };
+    return { total, machineKept, suggested, adopted, kept, unreviewed, failed, processing };
 }
 
 export async function getAcceptedConfirmationMap(domainId: string, tid: ObjectId) {
@@ -749,6 +750,21 @@ export async function confirmItems(tdoc: any, userObj: any, input: any[]) {
         try { rdoc = await record.get(domainId, item.rid); } catch { rdoc = null; }
         if (!rdoc || fingerprintRecord(rdoc) !== item.versionKey) {
             results.push({ id, ok: false, error: 'version_mismatch' }); continue;
+        }
+        if (action === 'undo') {
+            if (!item.decision) { results.push({ id, ok: false, error: 'not_decided' }); continue; }
+            const undone = await collItem.updateOne({
+                _id: item._id, versionKey: item.versionKey, state: 'analyzed', decision: { $exists: true },
+            }, {
+                $unset: { decision: '', finalPPercent: '', confirmedFinal: '', confirmedBy: '', confirmedAt: '' },
+                $set: { updatedAt: new Date() },
+            });
+            if (!undone.modifiedCount) { results.push({ id, ok: false, error: 'version_mismatch' }); continue; }
+            await logAuditFor(tdoc, item.uid, item.pid, 'undo', {
+                decision: item.decision, finalPPercent: item.finalPPercent ?? null, confirmedFinal: item.confirmedFinal ?? null,
+            }, null, userObj._id, { rid: String(item.rid), versionKey: item.versionKey });
+            results.push({ id: String(item._id), ok: true, decision: null });
+            continue;
         }
         let p: number;
         if (action === 'accept') p = item.analysis.suggestedP;
@@ -808,7 +824,17 @@ export async function listItems(domainId: string, tid: ObjectId, allowed: number
     if (opts.pid) match.pid = Number(opts.pid);
     if (opts.state === 'suggested') {
         match.state = 'analyzed';
+        match.$or = [{ decision: { $exists: false } }, { decision: null }];
         // Positive preview is filtered in memory because it depends on the settings/snapshot.
+    } else if (opts.state === 'adopted') {
+        match.state = 'analyzed';
+        match.decision = { $in: ['accept', 'set-p'] };
+    } else if (opts.state === 'kept') {
+        match.state = 'analyzed';
+        match.decision = 'keep';
+    } else if (opts.state === 'unreviewed') {
+        match.state = 'analyzed';
+        match.$or = [{ decision: { $exists: false } }, { decision: null }];
     } else if (opts.state === 'failed') match.state = 'failed';
     else if (opts.state === 'pending') match.state = { $in: ['queued', 'running', 'waiting_judge'] };
     else if (opts.state === 'all' || !opts.state) { /* all */ }

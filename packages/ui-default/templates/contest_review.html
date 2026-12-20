@@ -62,9 +62,11 @@
         <p class="supplementary ai-review-rule" id="ai-review-rule-note">折算率 k：<b id="ai-review-k"></b>　给分尺度：<b id="ai-review-strictness"></b></p>
         <div class="ai-review-actions">
           <button class="button rounded" data-state="suggested" id="tab-suggested">建议补分 <span id="count-suggested"></span></button>
+          <button class="button rounded" data-state="adopted" id="tab-adopted">已采纳 <span id="count-adopted"></span></button>
+          <button class="button rounded" data-state="kept" id="tab-kept">保留机器分 <span id="count-kept"></span></button>
           <button class="button rounded" data-state="failed">分析失败 <span id="count-failed"></span></button>
-          <button class="button rounded" data-state="pending">处理中</button>
-          <button class="button rounded" data-state="all">查看全部</button>
+          <button class="button rounded" data-state="pending">处理中 <span id="count-processing"></span></button>
+          <button class="button rounded" data-state="unreviewed" id="tab-unreviewed">未批改 <span id="count-unreviewed"></span></button>
           <button class="button rounded" id="open-rubric">查看本卷评分依据</button>
           {% if canManageAssignees %}<button class="button rounded" id="open-assignees">阅卷分配</button>{% endif %}
         </div>
@@ -91,6 +93,7 @@
         <div class="ai-review-actions">
           <button class="primary button rounded" id="bulk-accept">采纳勾选建议</button>
           <button class="button rounded" id="bulk-keep">勾选项保留机器分</button>
+          <button class="button rounded" id="bulk-undo" hidden>撤销勾选题目</button>
           <button class="button rounded" id="bulk-retry">重试失败项</button>
           <span class="supplementary" id="selection-count"></span>
         </div>
@@ -118,7 +121,7 @@
   const app = document.getElementById('ai-review-app');
   if (!app) return;
   const $ = (id) => document.getElementById(id);
-  const state = { tab: 'all', pid: '', errorType: '', page: 1, items: [], detailId: null, k: Number(app.dataset.conversion) / 100 };
+  const state = { tab: 'unreviewed', pid: '', errorType: '', page: 1, items: [], detailId: null, k: Number(app.dataset.conversion) / 100 };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = (v) => v == null ? '—' : (Number.isInteger(Number(v)) ? String(v) : Number(v).toFixed(2));
   async function api(url, opts) {
@@ -171,10 +174,17 @@
     $('ai-review-summary').innerHTML = '<span class="stat">本场 ' + (s.total || 0) + ' 份单题答卷</span>'
       + '<span class="stat">已沿用机器分 ' + (s.machineKept || 0) + '</span>'
       + '<span class="stat">建议补分 ' + (s.suggested || 0) + '</span>'
+      + '<span class="stat">已采纳 ' + (s.adopted || 0) + '</span>'
+      + '<span class="stat">保留机器分 ' + (s.kept || 0) + '</span>'
       + '<span class="stat">分析失败 ' + (s.failed || 0) + '</span>'
       + (s.processing ? '<span class="stat">处理中 ' + s.processing + '</span>' : '');
     $('count-suggested').textContent = s.suggested || 0;
+    $('count-adopted').textContent = s.adopted || 0;
+    $('count-kept').textContent = s.kept || 0;
     $('count-failed').textContent = s.failed || 0;
+    $('count-processing').textContent = s.processing || 0;
+    $('count-unreviewed').textContent = s.unreviewed || 0;
+    syncToolbar();
     $('ai-review-tbody').innerHTML = r.items.length ? r.items.map(itemRow).join('') : '<tr><td colspan="8">没有符合条件的答卷</td></tr>';
     refreshSelection();
     document.querySelectorAll('.ai-view-btn').forEach((b) => b.onclick = () => showDetail(b.closest('tr').dataset.id));
@@ -229,6 +239,15 @@
     await confirmItems([{ id, action: 'set-p', pPercent: v }]);
   }
   let bound = false;
+  function syncToolbar() {
+    const decided = state.tab === 'adopted' || state.tab === 'kept';
+    $('bulk-undo').hidden = !decided;
+    $('bulk-accept').hidden = decided;
+    $('bulk-keep').hidden = decided;
+    document.querySelectorAll('[data-state]').forEach((b) => {
+      b.classList.toggle('primary', b.dataset.state === state.tab);
+    });
+  }
   function bindOnce() {
     if (bound) return; bound = true;
     document.querySelectorAll('[data-state]').forEach((b) => b.addEventListener('click', () => {
@@ -246,6 +265,7 @@
     });
     $('bulk-accept').onclick = () => confirmItems(selectedIds().map((id) => ({ id, action: 'accept' })));
     $('bulk-keep').onclick = () => confirmItems(selectedIds().map((id) => ({ id, action: 'keep' })));
+    $('bulk-undo').onclick = () => confirmItems(selectedIds().map((id) => ({ id, action: 'undo' })));
     $('bulk-retry').onclick = async () => {
       message('正在重试失败项…');
       try {
@@ -260,10 +280,10 @@
       $('rubric-content').textContent = '加载中…';
       try {
         const r = await api(app.dataset.rubricUrl);
-        $('rubric-content').innerHTML = r.items.map((x) => '<div class="section"><h3>#' + esc(x.pid) + ' ' + esc(x.title) + '（' + esc(x.status) + '）</h3>'
+        $('rubric-content').innerHTML = r.items.length ? r.items.map((x) => '<div class="ai-rubric-item" style="margin:14px 0;padding:14px 16px;border:1px solid #d5e0da;border-radius:8px;background:#fff"><h3>#' + esc(x.pid) + ' ' + esc(x.title) + '（' + esc(x.status) + '）</h3>'
           + (x.rubric ? '<p><b>考点：</b>' + esc((x.rubric.keyPoints || []).join('；')) + '</p><p><b>质量档位：</b>' + esc((x.rubric.qualityCriteria || []).join('；')) + '</p>'
             + '<p><b>可接受方法：</b></p><ul>' + (x.rubric.approaches || []).map((a) => '<li>' + esc(a.name) + '：' + esc(a.whenApplicable) + '；' + esc(a.coverageNotes) + '</li>').join('') + '</ul>'
-            : '<p>' + esc(x.lastError ? JSON.stringify(x.lastError) : '尚未生成') + '</p>') + '</div>').join('');
+            : '<p>' + esc(x.lastError ? (x.lastError.message || JSON.stringify(x.lastError)) : 'AI 正在生成评分依据，请稍后刷新或重试') + '</p>') + '</div>').join('') : '<p>暂无可显示的评分依据。</p>';
       } catch (e) { $('rubric-content').textContent = e.message; }
     };
     if ($('open-assignees')) $('open-assignees').onclick = async () => {
