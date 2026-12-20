@@ -29,6 +29,18 @@
   #ai-review-app .ai-detail { padding: 16px 18px !important; line-height: 1.8; background: #f6f8fa; }
   #ai-review-app .ai-detail p { margin: 6px 0; }
   #ai-review-app .ai-detail pre { line-height: 1.65 !important; border-radius: 6px; }
+  #ai-review-app .data-table { table-layout: fixed; width: 100%; min-width: 1120px; border-collapse: separate; border-spacing: 0 12px; }
+  #ai-review-app .data-table tbody tr[data-id] td { background: #fff; border-top: 1px solid #c7d5ce; border-bottom: 1px solid #c7d5ce; vertical-align: middle; }
+  #ai-review-app .data-table tbody tr[data-id] td:first-child { border-left: 1px solid #c7d5ce; border-radius: 10px 0 0 10px; }
+  #ai-review-app .data-table tbody tr[data-id] td:last-child { border-right: 1px solid #c7d5ce; border-radius: 0 10px 10px 0; }
+  #ai-review-app .data-table tbody tr.ai-detail-row:not([hidden]) td { background: #f6f8fa; border: 1px solid #c7d5ce; border-radius: 10px; padding: 18px 20px !important; white-space: normal !important; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; text-overflow: clip !important; }
+  #ai-review-app .ai-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+  #ai-review-app .ai-detail-card { background: #fff; border: 1px solid #d4dfd9; border-radius: 8px; padding: 12px 14px; line-height: 1.8; min-width: 0; }
+  #ai-review-app .ai-detail-wide { grid-column: 1 / -1; }
+  #ai-review-app .ai-detail-label { font-weight: 700; color: #334155; font-size: 13px; margin-bottom: 4px; }
+  #ai-review-app .ai-detail-value { white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.8; }
+  #ai-review-app .ai-detail-kv { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  #ai-review-app .ai-detail-section-title { font-weight: 700; margin: 14px 0 6px; }
 </style>
 <div class="row">
   <div class="medium-12 columns">
@@ -83,6 +95,10 @@
         <div id="ai-review-message" role="status" style="white-space:pre-wrap;color:#34778b;margin:8px 0"></div>
         <div style="overflow:auto">
           <table class="data-table" id="ai-review-table">
+            <colgroup>
+              <col style="width:40px"><col style="width:80px"><col style="width:55px"><col style="width:110px">
+              <col style="width:230px"><col><col style="width:125px"><col style="width:150px">
+            </colgroup>
             <thead><tr>
               <th><input type="checkbox" id="check-all"></th><th>考生编号</th><th>题号</th>
               <th>沙箱分</th><th>AI 建议 p / 预计分</th><th>原因</th><th>状态</th><th>操作</th>
@@ -202,14 +218,22 @@
       const it = r.item, an = it.analysis;
       let html = '';
       if (an) {
-        html += '<p><b>方法：</b>' + esc(an.method) + '</p>'
-          + '<p><b>依据：</b>a=' + esc((100 * Number(it.actualCoverage || 0)).toFixed(2)) + '%，c=' + esc(an.coverageCeilingPercent) + '%，k=' + esc(state.k * 100) + '%，AI 建议 p=' + esc(an.suggestedP) + '%</p>'
-          + '<p><b>覆盖依据：</b>' + esc(an.coverageBasis) + '</p><p><b>质量依据：</b>' + esc(an.qualityBasis) + '</p>'
-          + '<p><b>不确定项：</b>' + esc((an.uncertainties || []).join('；') || '无') + '</p>';
+        const aPct = (100 * Number(it.actualCoverage || 0)).toFixed(2);
+        html += '<div class="ai-detail-grid">'
+          + '<div class="ai-detail-card"><div class="ai-detail-label">所用方法</div><div class="ai-detail-value">' + esc(an.method) + '</div></div>'
+          + '<div class="ai-detail-card"><div class="ai-detail-label">关键数据</div><div class="ai-detail-value ai-detail-kv">'
+            + '<span>实际通过 a：' + aPct + '%</span><span>方法覆盖上限 c：' + esc(an.coverageCeilingPercent) + '%</span>'
+            + '<span>折算率 k：' + esc(state.k * 100) + '%</span><span>AI 建议 p：' + esc(an.suggestedP) + '%</span>'
+          + '</div></div>'
+          + '<div class="ai-detail-card ai-detail-wide"><div class="ai-detail-label">覆盖依据</div><div class="ai-detail-value">' + esc(an.coverageBasis || '—') + '</div></div>'
+          + '<div class="ai-detail-card ai-detail-wide"><div class="ai-detail-label">质量依据</div><div class="ai-detail-value">' + esc(an.qualityBasis || '—') + '</div></div>'
+          + '<div class="ai-detail-card ai-detail-wide"><div class="ai-detail-label">不确定项</div><div class="ai-detail-value">' + esc((an.uncertainties || []).join('；') || '无') + '</div></div>'
+          + '</div>';
       }
       if (r.code) {
         const ranges = (an && an.relevantLines) || [];
-        html += '<pre style="white-space:pre-wrap;max-height:360px;overflow:auto;background:#111827;color:#e5e7eb;padding:12px;line-height:1.5">' + r.code.split(/\r?\n/).map((line, i) => {
+        html += '<div class="ai-detail-section-title">学生代码（高亮为 AI 指出的相关行）</div>'
+          + '<pre style="white-space:pre-wrap;max-height:360px;overflow:auto;background:#111827;color:#e5e7eb;padding:12px;line-height:1.5">' + r.code.split(/\r?\n/).map((line, i) => {
           const ln = i + 1; const hit = ranges.some((x) => ln >= x.start && ln <= x.end);
           return '<span style="' + (hit ? 'background:#854d0e' : '') + '">' + String(ln).padStart(4, ' ') + ': ' + esc(line) + '</span>';
         }).join('\n') + '</pre>';
