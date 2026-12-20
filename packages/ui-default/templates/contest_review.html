@@ -10,6 +10,7 @@
   #ai-review-app .ai-review-rule { margin: 0 0 12px; font-size: 14px; line-height: 1.8; }
   #ai-review-app .ai-review-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 16px 0 12px; }
   #ai-review-app .ai-review-actions .button { margin: 0; }
+  #ai-review-app [hidden] { display: none !important; }
   #ai-review-app .ai-review-filters { display: flex; gap: 10px 20px; flex-wrap: wrap; align-items: center; margin: 12px 0 14px; }
   #ai-review-app .ai-review-filters label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
   #ai-review-app .ai-review-filters .select { min-width: 120px; margin: 0; }
@@ -106,11 +107,11 @@
             <tbody id="ai-review-tbody"><tr><td colspan="8">正在加载…</td></tr></tbody>
           </table>
         </div>
-        <div class="ai-review-actions">
-          <button class="primary button rounded" id="bulk-accept">采纳勾选建议</button>
-          <button class="button rounded" id="bulk-keep">勾选项保留机器分</button>
+        <div class="ai-review-actions" id="bulk-toolbar">
+          <button class="primary button rounded" id="bulk-accept" hidden>采纳勾选建议</button>
+          <button class="button rounded" id="bulk-keep" hidden>勾选项保留机器分</button>
           <button class="button rounded" id="bulk-undo" hidden>撤销勾选题目</button>
-          <button class="button rounded" id="bulk-retry">重试失败项</button>
+          <button class="button rounded" id="bulk-retry" hidden>重试失败项</button>
           <span class="supplementary" id="selection-count"></span>
         </div>
         <div id="rubric-panel" hidden>
@@ -264,10 +265,16 @@
   }
   let bound = false;
   function syncToolbar() {
-    const decided = state.tab === 'adopted' || state.tab === 'kept';
-    $('bulk-undo').hidden = !decided;
-    $('bulk-accept').hidden = decided;
-    $('bulk-keep').hidden = decided;
+    const tab = state.tab;
+    const canReview = tab === 'suggested' || tab === 'unreviewed';
+    const canUndo = tab === 'adopted' || tab === 'kept';
+    const canRetry = tab === 'failed';
+    const setShown = (el, shown) => { el.hidden = !shown; el.style.display = shown ? '' : 'none'; };
+    setShown($('bulk-accept'), canReview);
+    setShown($('bulk-keep'), canReview);
+    setShown($('bulk-undo'), canUndo);
+    setShown($('bulk-retry'), canRetry);
+    $('bulk-toolbar').style.display = (canReview || canUndo || canRetry) ? '' : 'none';
     document.querySelectorAll('[data-state]').forEach((b) => {
       b.classList.toggle('primary', b.dataset.state === state.tab);
     });
