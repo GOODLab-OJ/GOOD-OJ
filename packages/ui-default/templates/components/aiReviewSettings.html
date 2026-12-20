@@ -1,0 +1,68 @@
+{% set ai = (tdoc['aiReview'] if tdoc else none) or {} %}
+{% set aiConv = ai['conversionPercent'] or 30 %}
+<div class="ai-review-settings" data-ai-review-settings>
+  <input type="hidden" name="aiReviewForm" value="1">
+  <div class="row">
+    <div class="columns">
+      <label class="checkbox">
+        <input type="checkbox" name="aiReviewEnabled" value="true"{% if ai['enabled'] %} checked{% endif %}>
+        AI 辅助判题
+      </label>
+      <p class="supplementary">关闭时正常使用沙箱成绩，不产生模型调用。开启后，考试结束由后台分析最终计分提交，阅卷老师确认过程比例 p 后由后端计算最终分。</p>
+    </div>
+  </div>
+  <div data-ai-review-extra{% if not ai['enabled'] %} hidden{% endif %}>
+    <div class="row">
+      <div class="columns medium-4">
+        <label>分析范围
+          <select class="select" name="aiReviewScope">
+            <option value="zero_only"{% if ai['scope'] != 'all_unfinished' %} selected{% endif %}>只看有代码的零分卷</option>
+            <option value="all_unfinished"{% if ai['scope'] == 'all_unfinished' %} selected{% endif %}>所有未满分答卷</option>
+          </select>
+        </label>
+      </div>
+      <div class="columns medium-4">
+        <label>给分尺度
+          <select class="select" name="aiReviewStrictness">
+            <option value="lenient"{% if ai['strictness'] == 'lenient' %} selected{% endif %}>宽松</option>
+            <option value="moderate"{% if ai['strictness'] != 'lenient' and ai['strictness'] != 'strict' %} selected{% endif %}>适中</option>
+            <option value="strict"{% if ai['strictness'] == 'strict' %} selected{% endif %}>严格</option>
+          </select>
+        </label>
+      </div>
+      <div class="columns medium-4">
+        <label>过程分折算率 k（整场共用）</label>
+        <div class="ai-review-conversion" style="display:flex;gap:16px;align-items:center;padding:7px 0">
+          <label style="margin:0;font-weight:normal"><input type="radio" name="aiReviewConversion" value="30"{% if aiConv == 30 %} checked{% endif %}> 30%</label>
+          <label style="margin:0;font-weight:normal"><input type="radio" name="aiReviewConversion" value="50"{% if aiConv == 50 %} checked{% endif %}> 50%</label>
+          <label style="margin:0;font-weight:normal"><input type="radio" name="aiReviewConversion" value="70"{% if aiConv == 70 %} checked{% endif %}> 70%</label>
+        </div>
+      </div>
+    </div>
+    <label class="checkbox">
+      <input type="checkbox" name="aiReviewConsent" value="true"{% if ai['externalConsent'] %} checked{% endif %}>
+      我确认允许将本场学生代码、编译输出和评测摘要发送给外部 AI 模型；涉密题目不要开启。
+    </label>
+  </div>
+  <p class="supplementary" data-ai-review-xcpc{% if (tdoc['rule'] if tdoc else '') != 'acm' %} hidden{% endif %}>XCPC 赛制暂不支持 AI 过程分（无法把过程分合理映射为过题数和罚时）；请改用 OI、IOI、乐多或 IOI(严格)。</p>
+</div>
+<script>
+(() => {
+  const root = document.querySelector('[data-ai-review-settings]');
+  if (!root) return;
+  const enabled = root.querySelector('[name="aiReviewEnabled"]');
+  const extra = root.querySelector('[data-ai-review-extra]');
+  const notice = root.querySelector('[data-ai-review-xcpc]');
+  const rule = document.querySelector('[name="rule"]');
+  function sync() {
+    const unsupported = rule && rule.value === 'acm';
+    if (unsupported) enabled.checked = false;
+    enabled.disabled = !!unsupported;
+    extra.hidden = unsupported || !enabled.checked;
+    notice.hidden = !unsupported;
+  }
+  enabled.addEventListener('change', sync);
+  if (rule) rule.addEventListener('change', sync);
+  sync();
+})();
+</script>

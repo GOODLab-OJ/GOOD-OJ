@@ -19,6 +19,7 @@ import {
 import { ContestStatusDoc, FileInfo, ScoreboardConfig, Tdoc } from '../interface';
 import { PERM, PRIV, STATUS } from '../model/builtin';
 import * as contest from '../model/contest';
+import * as aiReview from '../model/aiReview';
 import message from '../model/message';
 import * as oplog from '../model/oplog';
 import problem from '../model/problem';
@@ -468,6 +469,17 @@ export class ContestEditHandler extends Handler {
         await contest.edit(domainId, tid, {
             assign, _code, autoHide, lockAt, maintainer, allowViewCode, allowPrint, keepScoreboardHidden, langs,
         });
+        const body: any = this.request.body || {};
+        const hasAiReviewForm = String(body.aiReviewForm || '') === '1';
+        if (hasAiReviewForm) {
+            await aiReview.saveAiReviewSettings(domainId, tid, {
+                enabled: !!body.aiReviewEnabled,
+                scope: body.aiReviewScope,
+                strictness: body.aiReviewStrictness,
+                conversionPercent: body.aiReviewConversion,
+                externalConsent: !!body.aiReviewConsent,
+            }, this.user._id);
+        }
         this.response.body = { tid };
         this.response.redirect = this.url('contest_detail', { tid });
     }

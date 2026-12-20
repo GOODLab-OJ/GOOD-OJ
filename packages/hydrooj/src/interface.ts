@@ -267,6 +267,7 @@ export interface Tdoc extends Document {
     balloon?: Record<number, string | { color: string, name: string }>;
     score?: Record<number, number>;
     langs?: string[];
+    aiReview?: import('./lib/aiReview').AiReviewSettings;
 
     /**
      * In hours

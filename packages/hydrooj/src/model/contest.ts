@@ -14,6 +14,7 @@ import {
     ScoreboardRow, SubtaskResult, Tdoc,
 } from '../interface';
 import avatar from '../lib/avatar';
+import { applyFinalScores, loadFinalOverlay } from '../lib/finalScore';
 import bus from '../service/bus';
 import db from '../service/db';
 import type { Handler } from '../service/server';
@@ -1041,6 +1042,11 @@ export async function getScoreboard(
         config, this.translate.bind(this),
         tdoc, pdict, tsdocsCursor,
     );
+    if (tdoc.aiReview?.enabled) {
+        const allTsdocs = await getMultiStatus(domainId, { docId: tid }).toArray();
+        const overlay = await loadFinalOverlay(domainId, tid);
+        applyFinalScores(tdoc, rows as any, allTsdocs as any[], overlay);
+    }
     await bus.parallel('contest/scoreboard', tdoc, rows, udict, pdict);
     return [tdoc, rows, udict, pdict];
 }

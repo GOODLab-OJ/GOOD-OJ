@@ -17,6 +17,11 @@
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_edit', tid=tdoc.docId) }}">
         <span class="icon icon-edit"></span> {{ _('Edit Contest') }}
       </a></li>
+      {% if tdoc.aiReview and tdoc.aiReview.enabled and (handler.user.own(tdoc) or handler.user.hasPerm(perm.PERM_EDIT_DOMAIN)) %}
+      <li class="menu__item"><a class="menu__link" href="{{ url('contest_review', tid=tdoc.docId) }}">
+        <span class="icon icon-flag"></span> AI 辅助判题
+      </a></li>
+      {% endif %}
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_user', tid=tdoc.docId) }}">
         <span class="icon icon-user"></span> {{ _('Attendee Manage') }}
       </a></li>

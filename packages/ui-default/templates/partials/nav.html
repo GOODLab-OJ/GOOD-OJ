@@ -1,4 +1,4 @@
-{%- macro nav_item(item) -%}
+﻿{%- macro nav_item(item) -%}
 <li class="nav__list-item">
   <a href="{{ url(item.name, item.args, query=item.args.query(handler) if typeof(item.args.query) == 'function' else item.args.query or {}) }}" class="nav__item{% if page_name.startsWith(item.args.prefix) %} nav--active{% endif %}">
     {{ _(item.displayName or item.name) }}
@@ -15,6 +15,7 @@
       {%- for item in overrideNav|default(ui.getNodes('Nav')) -%}{% if item.checker(handler) %}
         {{ nav_item(item) }}
       {% endif %}{%- endfor -%}
+      {% if handler.user.portal == 'teacher' %}<li class="nav__list-item"><a href="/review" class="nav__item">我的阅卷</a></li>{% endif %}
     </ol>
     <ol class="nav__list nav__list--secondary clearfix">
     {% if not handler.user.hasPriv(PRIV.PRIV_USER_PROFILE) %}
