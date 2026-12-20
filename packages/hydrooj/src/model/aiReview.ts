@@ -700,14 +700,14 @@ export async function getSummary(tdoc: any) {
     const items = await collItem.find({ domainId, tid }).toArray();
     const byKey: Record<string, any> = {};
     for (const it of items) byKey[`${it.uid}/${it.pid}`] = it;
-    let total = 0; let machineKept = 0; let suggested = 0; let failed = 0; let processing = 0;
+    let total = 0; let skipped = 0; let suggested = 0; let failed = 0; let processing = 0;
     let adopted = 0; let kept = 0; let unreviewed = 0;
     const k = tdoc.aiReview?.conversionPercent ?? 30;
     for (const ts of tsdocs) {
         for (const pid of tdoc.pids) {
             total++;
             const it = byKey[`${ts.uid}/${pid}`];
-            if (!it) { machineKept++; continue; }
+            if (!it) { skipped++; continue; }
             if (it.state === 'failed') { failed++; continue; }
             if (it.state === 'waiting_judge' || it.state === 'queued' || it.state === 'running') { processing++; continue; }
             if (it.state === 'analyzed' && it.analysis) {
@@ -720,11 +720,10 @@ export async function getSummary(tdoc: any) {
                     pPercent: it.analysis.suggestedP,
                 });
                 if (preview > it.machineScore) suggested++;
-                else machineKept++;
-            } else machineKept++;
+            } else skipped++;
         }
     }
-    return { total, machineKept, suggested, adopted, kept, unreviewed, failed, processing };
+    return { total, skipped, suggested, adopted, kept, unreviewed, failed, processing };
 }
 
 export async function getAcceptedConfirmationMap(domainId: string, tid: ObjectId) {

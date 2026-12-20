@@ -189,12 +189,12 @@
     $('ai-review-strictness').textContent = (r.tdoc.aiReview && r.tdoc.aiReview.strictness) || 'moderate';
     const s = r.summary || {};
     $('ai-review-summary').innerHTML = '<span class="stat">本场 ' + (s.total || 0) + ' 份单题答卷</span>'
-      + '<span class="stat">已沿用机器分 ' + (s.machineKept || 0) + '</span>'
-      + '<span class="stat">建议补分 ' + (s.suggested || 0) + '</span>'
+      + '<span class="stat">未批改 ' + (s.unreviewed || 0) + '</span>'
       + '<span class="stat">已采纳 ' + (s.adopted || 0) + '</span>'
       + '<span class="stat">保留机器分 ' + (s.kept || 0) + '</span>'
       + '<span class="stat">分析失败 ' + (s.failed || 0) + '</span>'
-      + (s.processing ? '<span class="stat">处理中 ' + s.processing + '</span>' : '');
+      + (s.processing ? '<span class="stat">处理中 ' + s.processing + '</span>' : '')
+      + (s.skipped ? '<span class="stat" title="满分、未提交、空白代码、取消，或不在本次分析范围">无需复核 ' + s.skipped + '</span>' : '');
     $('count-suggested').textContent = s.suggested || 0;
     $('count-adopted').textContent = s.adopted || 0;
     $('count-kept').textContent = s.kept || 0;
