@@ -1,7 +1,15 @@
+{% set portal = handler.user.portal %}
+{% set labels = {
+  homepage: '考试须知' if portal == 'candidate' else '首页',
+  problem_main: '题库管理', paper_main: 'AI 命题',
+  contest_main: '考试管理' if portal == 'teacher' else '我的考试',
+  exam_records: '提交记录', record_main: '提交记录',
+  domain_dashboard: '域管理', manage_dashboard: '系统管理'
+} %}
 {%- macro nav_item(item) -%}
 <li class="nav__list-item">
-  <a href="{{ url(item.name, item.args, query=item.args.query(handler) if typeof(item.args.query) == 'function' else item.args.query or {}) }}" class="nav__item{% if page_name.startsWith(item.args.prefix) %} nav--active{% endif %}">
-    {{ _(item.displayName or item.name) }}
+  <a href="{{ url(item.name, item.args, query=item.args.query(handler) if typeof(item.args.query) == 'function' else item.args.query or {}) }}" class="nav__item{% if page_name.startsWith(item.args.prefix) or (item.name == 'exam_records' and page_name.startsWith('record')) %} nav--active{% endif %}">
+    {{ _(item.displayName) if item.displayName else (labels[item.name] or _(item.name)) }}
   </a>
 </li>
 {%- endmacro -%}
@@ -12,7 +20,7 @@
       <li class="nav__list-item">
         <a href="{{ url('homepage') }}"><img class="nav__logo" src="{{ ctx.setting.get('ui-default.nav_logo_dark') }}"></a>
       </li>
-      {%- for item in overrideNav|default(ui.getNodes('Nav')) -%}{% if item.checker(handler) %}
+      {%- for item in overrideNav|default(ui.getNodes('Nav')) -%}{% if portal != 'guest' and item.checker(handler) %}
         {{ nav_item(item) }}
       {% endif %}{%- endfor -%}
     </ol>
@@ -32,6 +40,10 @@
           {%- endfor -%}
         </ol>
       </li>
+    {% else %}
+    {% if portal == 'candidate' %}
+      <li class="nav__list-item"><span class="nav__item">{{ handler.user.displayName or handler.user.uname }}</span></li>
+      <li class="nav__list-item"><a href="{{ url('user_logout') }}" class="nav__item" name="nav_logout">退出登录</a></li>
     {% else %}
     {% if model.system.get('ui-default.domainNavigation') %}
       <li class="nav__list-item" data-dropdown-pos="bottom right" data-dropdown-custom-class="nav__dropdown" data-dropdown-target="#menu-nav-domain" data-dropdown-disabledconstrainToWindow data-dropdown-trigger-desktop-only>
@@ -131,6 +143,7 @@
           </li>
         </ol>
       </li>
+    {% endif %}
     {% endif %}
     </ol>
   </div></div>

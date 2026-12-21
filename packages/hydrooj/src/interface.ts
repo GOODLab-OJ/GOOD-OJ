@@ -154,6 +154,7 @@ export interface Document {
 
 declare module './model/problem' {
     interface ProblemDoc {
+        examSnapshot?: ObjectId;
         docType: document['TYPE_PROBLEM'];
         docId: number;
         pid: string;
@@ -242,6 +243,11 @@ export interface TrainingNode {
 }
 
 export interface Tdoc extends Document {
+    paperId?: ObjectId;
+    paperVersion?: number;
+    autoSubmit?: boolean;
+    publishedAt?: Date;
+    scenario?: string;
     docId: ObjectId;
     docType: document['TYPE_CONTEST'];
     beginAt: Date;

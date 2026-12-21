@@ -51,6 +51,10 @@ class UserLoginHandler extends Handler {
 
     @param('redirect', Types.String, true)
     async get(domainId: string, redirect: string = '') {
+        if (this.user._id) {
+            this.response.redirect = this.url('homepage');
+            return;
+        }
         this.response.template = 'user_login.html';
         this.response.body = {
             redirect,
@@ -100,8 +104,7 @@ class UserLoginHandler extends Handler {
         if (!udoc.hasPriv(PRIV.PRIV_USER_PROFILE)) throw new BlacklistedError(uname, udoc.banReason);
         await successfulAuth.call(this, udoc);
         this.session.save = rememberme;
-        this.response.redirect = redirect || ((this.request.referer || '/login').endsWith('/login')
-            ? this.url('homepage') : this.request.referer);
+        this.response.redirect = this.url('homepage');
     }
 }
 
@@ -181,7 +184,7 @@ class UserWebauthnHandler extends Handler {
         this.response.body.authOptions = options;
     }
 
-    async post({ domainId, result, redirect }) {
+    async post({ domainId, result }) {
         const challenge = this.session.challenge;
         if (!challenge) throw new ForbiddenError('no-challenge');
         const tdoc = await token.get(challenge, token.TYPE_WEBAUTHN);
@@ -213,8 +216,7 @@ class UserWebauthnHandler extends Handler {
         if (tdoc.uid === 'login') {
             await successfulAuth.call(this, await user.getById(domainId, udoc._id));
             await token.del(challenge, token.TYPE_WEBAUTHN);
-            this.response.redirect = redirect || ((this.request.referer || '/login').endsWith('/login')
-                ? this.url('homepage') : this.request.referer);
+            this.response.redirect = this.url('homepage');
         } else {
             await token.update(challenge, token.TYPE_WEBAUTHN, 60, { verified: true });
             this.back();
@@ -434,7 +436,7 @@ class OauthCallbackHandler extends Handler {
         const effective = existing.find((i) => i);
         if (effective) {
             await successfulAuth.call(this, await user.getById('system', effective));
-            this.response.redirect = this.session.oauthRedirect || this.url('homepage');
+            this.response.redirect = this.url('homepage');
             delete this.session.oauthRedirect;
             return;
         }

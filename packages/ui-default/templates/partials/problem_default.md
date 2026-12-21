@@ -1,18 +1,16 @@
-# Background
-Special for beginners, ^_^
+## 题目描述
 
-# Description
-Given two integers x and y, print the sum.
+给定两个整数 x 和 y，求它们的和。
 
-# Format
+## 输入格式
 
-## Input
-Two integers x and y, satisfying $0\leq x,y\leq 32767$ .
+一行两个整数 x 和 y，用空格分隔。
 
-## Output
-One integer, the sum of x and y.
+## 输出格式
 
-# Samples
+输出一个整数，表示两数之和。
+
+## 样例
 
 ```input1
 123 500
@@ -22,5 +20,6 @@ One integer, the sum of x and y.
 623
 ```
 
-# Limitation
-1s, 1024KiB for each test case.
+## 数据范围
+
+0 ≤ x, y ≤ 32767。

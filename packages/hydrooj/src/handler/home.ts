@@ -29,13 +29,11 @@ import { md5 } from '../utils';
 
 export class HomeHandler extends Handler {
     async get() {
-        const { notification } = this.request.query;
-        const target = this.user.hasPerm(PERM.PERM_VIEW_PROBLEM)
-            ? 'problem_main'
-            : 'contest_main';
-        this.response.redirect = this.url(target, {
-            query: typeof notification === 'string' ? { notification } : {},
-        });
+        if (!this.user._id) {
+            this.response.redirect = this.url('user_login');
+            return;
+        }
+        this.response.template = 'homepage.html';
     }
 }
 

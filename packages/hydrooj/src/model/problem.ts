@@ -110,7 +110,7 @@ export class ProblemModel {
 
     static PROJECTION_PUBLIC: Field[] = [
         ...ProblemModel.PROJECTION_LIST,
-        'content', 'html', 'data', 'config', 'additional_file',
+        'examSnapshot', 'content', 'html', 'data', 'config', 'additional_file',
         'reference', 'maintainer',
     ];
 
@@ -224,6 +224,7 @@ export class ProblemModel {
         domainId: string, docId: number, entries: StatementEntry[], forceCompile = false,
         reference?: ProblemDoc['reference'],
     ): Promise<ProblemDoc> {
+        await ProblemModel.writable(domainId, docId);
         const existing = await collStatement.find({ domainId, docId }).toArray();
         const prevByName = new Map(existing.map((r) => [r.name, r]));
         const ops: Promise<any>[] = [];
@@ -320,6 +321,7 @@ export class ProblemModel {
     }
 
     static async edit(domainId: string, _id: number, $set: Partial<Omit<ProblemDoc, 'html'>>): Promise<ProblemDoc> {
+        await ProblemModel.writable(domainId, _id);
         const delpid = $set.pid === '';
         const ddoc = await DomainModel.get(domainId);
         const $unset: Partial<Record<Field, '' | true | 1>> = delpid ? { pid: '' } : {};
@@ -382,7 +384,14 @@ export class ProblemModel {
         return document.count(domainId, document.TYPE_PROBLEM, query);
     }
 
-    static async del(domainId: string, docId: number) {
+    static async writable(domainId: string, docId: number) {
+        if (await document.coll.findOne({ domainId, docId, docType: document.TYPE_PROBLEM, examSnapshot: { $exists: true } }, { projection: { _id: 1 } })) {
+            throw new ValidationError('pid', null, '已发布的考试专用副本只读');
+        }
+    }
+
+    static async del(domainId: string, docId: number, discardSnapshot = false) {
+        if (!discardSnapshot) await ProblemModel.writable(domainId, docId);
         await bus.parallel('problem/before-del', domainId, docId);
         const res = await Promise.all([
             document.deleteOne(domainId, document.TYPE_PROBLEM, docId),
@@ -396,6 +405,7 @@ export class ProblemModel {
     }
 
     static async addTestdata(domainId: string, pid: number, name: string, f: Readable | Buffer | string, operator = 1) {
+        await ProblemModel.writable(domainId, pid);
         name = name.trim();
         if (!name) throw new ValidationError('name');
         const [[, fileinfo]] = await Promise.all([
@@ -412,6 +422,7 @@ export class ProblemModel {
     }
 
     static async renameTestdata(domainId: string, pid: number, file: string, newName: string, operator = 1) {
+        await ProblemModel.writable(domainId, pid);
         if (file === newName) return;
         const [, sdoc] = await document.getSub(domainId, document.TYPE_PROBLEM, pid, 'data', newName);
         if (sdoc) await ProblemModel.delTestdata(domainId, pid, newName);
@@ -428,6 +439,7 @@ export class ProblemModel {
     }
 
     static async delTestdata(domainId: string, pid: number, name: string | string[], operator = 1) {
+        await ProblemModel.writable(domainId, pid);
         const names = (name instanceof Array) ? name : [name];
         await Promise.all([
             storage.del(names.map((t) => `problem/${domainId}/${pid}/testdata/${t}`), operator),
@@ -440,6 +452,7 @@ export class ProblemModel {
         domainId: string, pid: number, name: string,
         f: Readable | Buffer | string, operator = 1, skipUpload = false,
     ) {
+        await ProblemModel.writable(domainId, pid);
         name = name.trim();
         const [[, fileinfo]] = await Promise.all([
             document.getSub(domainId, document.TYPE_PROBLEM, pid, 'additional_file', name),
@@ -453,6 +466,7 @@ export class ProblemModel {
     }
 
     static async renameAdditionalFile(domainId: string, pid: number, file: string, newName: string, operator = 1) {
+        await ProblemModel.writable(domainId, pid);
         if (file === newName) return;
         const [, sdoc] = await document.getSub(domainId, document.TYPE_PROBLEM, pid, 'additional_file', newName);
         if (sdoc) await ProblemModel.delAdditionalFile(domainId, pid, newName);
@@ -469,6 +483,7 @@ export class ProblemModel {
     }
 
     static async delAdditionalFile(domainId: string, pid: number, name: MaybeArray<string>, operator = 1) {
+        await ProblemModel.writable(domainId, pid);
         const names = (name instanceof Array) ? name : [name];
         await Promise.all([
             storage.del(names.map((t) => `problem/${domainId}/${pid}/additional_file/${t}`), operator),
@@ -578,6 +593,7 @@ export class ProblemModel {
             preferredPrefix, progress, override = false, operator = 1,
         } = options;
         let delSource = options.delSource;
+        const imported: number[] = [];
         let problems: string[];
         const ddoc = await DomainModel.get(domainId);
         if (!ddoc) throw new NotFoundError(domainId);
@@ -708,10 +724,10 @@ export class ProblemModel {
                 const sourceFiles = Array.from(sources, (name) => path.join(tmpdir, i, name));
                 const totalSize = [...allFiles.map((f) => f[1]), ...sourceFiles]
                     .map((loc) => fs.statSync(loc).size).reduce((a, b) => a + b, 0);
-                if (allFiles.length + sources.size > SystemModel.get('limit.problem_files')) {
+                if (allFiles.length + sources.size > SystemModel.get('limit.problem_files_max')) {
                     throw new ValidationError('files', null, 'Too many files');
                 }
-                if (totalSize > SystemModel.get('limit.problem_files_size')) throw new ValidationError('files', null, 'Files too large');
+                if (totalSize > SystemModel.get('limit.problem_files_max_size')) throw new ValidationError('files', null, 'Files too large');
                 if (hasStatements) {
                     for (const [index, entry] of (manifest as any[]).entries()) {
                         if (Object.hasOwn(entry, 'source')) {
@@ -828,6 +844,7 @@ export class ProblemModel {
                     }
                 }
                 if (configChanged) await ProblemModel.addTestdata(ddoc._id, docId, 'config.yaml', Buffer.from(yaml.dump(config)));
+                imported.push(docId);
                 const message = `${overridePid ? 'Updated' : 'Imported'} problem ${pdoc.pid || docId} (${title})`;
                 (process.env.HYDRO_CLI ? logger.info : progress)?.(message);
             } catch (e) {
@@ -835,6 +852,7 @@ export class ProblemModel {
             }
         }
         if (delSource) await fs.remove(tmpdir);
+        return imported;
     }
 
     static async export(domainId: string, pidFilter = '') {

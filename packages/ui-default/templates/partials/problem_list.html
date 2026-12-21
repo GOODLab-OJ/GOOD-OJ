@@ -58,7 +58,7 @@
           {{ problem.render_problem_title(pdoc) }}
         </td>
         <td class="col--ac-tried">{{ pdoc.nAccept }} / {{ pdoc.nSubmit }}</td>
-        <td class="col--difficulty">{{ pdoc['difficulty'] or lib.difficulty(pdoc.nSubmit, pdoc.nAccept) or _('(None)') }}</td>
+        <td class="col--difficulty">{% set d = pdoc.difficulty %}{% if not d or d < 1 or d > 10 %}未评级{% elif d <= 2 %}基础{% elif d <= 4 %}简单{% elif d <= 7 %}中等{% else %}困难{% endif %}</td>
       </tr>
     {%- endfor -%}
     </tbody>

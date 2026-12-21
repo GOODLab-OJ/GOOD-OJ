@@ -1,0 +1,88 @@
+{% if tdoc and tdoc.paperId and tsdoc.attend and model.contest.isOngoing(tdoc, tsdoc) %}
+<div id="exam-save" style="position:fixed;bottom:16px;left:16px;z-index:1200;max-width:90vw;background:#163c55;color:white;padding:10px 15px;border-radius:6px;box-shadow:0 4px 18px #10203035;font-size:13px" role="status">
+  <strong id="exam-clock"></strong>　<span id="exam-save-note">{{ '等待编辑' if tdoc.autoSubmit else '请主动提交代码' }}</span>
+  <button type="button" style="color:#beeeff;cursor:pointer" id="exam-restore" hidden>恢复服务器草稿</button>
+</div>
+<script>
+(() => {
+  const end={{ tdoc.endAt.getTime() }}, now={{ Date.now() }}, base=performance.now();
+  const time=()=>end-now-performance.now()+base;
+  const el=id=>document.getElementById(id);
+  const note=el('exam-save-note'),recover=el('exam-restore');
+  function clock(){
+    const left=Math.ceil(time()/1000);
+    el('exam-clock').textContent=left<=0?'已截止':'剩余 '+Math.floor(left/3600)+':'+String(Math.floor(left/60)%60).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+    el('exam-clock').style.color=left<300?'#ffcf89':'white';
+  }
+  clock();setInterval(clock,1000);
+  {% if tdoc.autoSubmit %}
+  const url="{{ url('exam_draft',pid=pdoc.docId,query={tid:tdoc.docId}) }}";
+  let revision, pending, timer, saving=false, remote, latest, conflict=false;
+  const form=document.querySelector('form [name="code"]')?.form;
+  const read=()=>form?{code:form.elements.code.value,lang:form.elements.lang.value}:window.store?.getState()?.editor;
+  async function post(body,keepalive=false) {
+    const r=await fetch(url,{method:'POST',keepalive,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+    const data=await r.json();
+    if(!r.ok || !Number.isInteger(data.revision)){
+      conflict=r.status===403 && !!data.error?.params?.[2]?.includes('另一窗口');
+      throw Error(data.error?.params?.[2]||'服务器未保存，请检查考试状态');
+    }
+    return data;
+  }
+  function show(){
+    recover.hidden=!remote?.code;
+    note.textContent=remote?.saved?'服务器已保存 '+new Date(remote.saved).toLocaleTimeString():'等待编辑';
+  }
+  async function save(leaving=false){
+    clearTimeout(timer);timer=undefined;
+    if(saving||conflict||!pending||time()<=0)return;
+    saving=true;
+    try{
+      if(revision===undefined) { remote=await post({load:true});revision=remote.revision; }
+      const item=pending;
+      const saved=await post({...item,revision},leaving&&item.code.length<15000);
+      revision=saved.revision;remote={...item,...saved};
+      if(item===pending){pending=null;show();}
+    }catch(e){note.textContent=conflict?e.message:'服务器未保存，将重试，请勿关闭';}
+    finally{
+      saving=false;
+      if(!timer&&pending&&!conflict&&!leaving)timer=setTimeout(save,1000);
+    }
+  }
+  function changed(){
+    const s=read();
+    if(!s||!s.lang||typeof s.code!=='string'||conflict||time()<=0)return;
+    if(latest && s.code===latest.code&&s.lang===latest.lang)return;
+    latest={lang:s.lang,code:s.code}; pending=latest;
+    note.textContent='正在保存…';
+    if(!timer)timer=setTimeout(save,time()<5000?180:750);
+  }
+  async function start(){
+    if(!form&&!window.store){if(time()>0)setTimeout(start,400);return;}
+    latest=read();
+    if(form){
+      form.elements.code.addEventListener('input',changed);
+      form.elements.lang.addEventListener('change',()=>{if(form.elements.code.value)changed();});
+      form.addEventListener('submit',()=>{clearTimeout(timer);pending=null;});
+    }else window.store.subscribe(changed);
+    try{
+      remote=await post({load:true});revision=remote.revision;
+      if(!pending)show();
+    }catch(e){note.textContent='读取草稿失败，请检查连接';}
+  }
+  recover.onclick=()=>{
+    if(!remote?.code||!confirm('用服务器保存的代码替换当前编辑内容？'))return;
+    if(form){
+      form.elements.code.value=remote.code;form.elements.lang.value=remote.lang;
+      form.elements.lang.dispatchEvent(new Event('change',{bubbles:true}));
+    }else window.store.dispatch({type:'SCRATCHPAD_EDITOR_HYDRATE',payload:{code:remote.code,lang:remote.lang}});
+    changed();
+  };
+  window.addEventListener('online',()=>save());
+  window.addEventListener('pagehide',()=>save(true));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true);});
+  start();
+  {% endif %}
+})();
+</script>
+{% endif %}

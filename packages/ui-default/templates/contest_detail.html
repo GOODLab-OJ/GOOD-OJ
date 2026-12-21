@@ -12,10 +12,16 @@
         <h1 class="section__title">{{ tdoc.title }}</h1>
       </div>
       <div class="section__body">
+        {% if tsdoc.attend and tdoc.publishedAt %}
+          <a class="rounded primary button" href="{{ url('my_grades') }}">查看我的成绩</a>
+        {% elif tsdoc.attend and tdoc.paperId and model.contest.isOngoing(tdoc,tsdoc) %}
+          <p style="margin-bottom:12px">已提交 {{ summary.submitted }} 题 · 有待交草稿 {{ summary.drafts }} 题 · 未作答 {{ summary.blank }} 题</p>
+        {% endif %}
         <span class="problem__tag-item">{{ _(model.contest.statusText(tdoc, tsdoc)) }}</span>
+        {% if tsdoc.attend and model.contest.isDone(tdoc, tsdoc) %}<span class="problem__tag-item">已交卷 · 提交已截止</span>{% endif %}
         <span class="problem__tag-item icon icon-award">{{ _(model.contest.RULES[tdoc.rule].TEXT) }}</span>
         <span class="problem__tag-item">{{ _('Start at') }}: {{ contest.render_time(tsdoc.startAt or tdoc.beginAt) }}</span>
-        <span class="problem__tag-item icon icon-schedule">{{ contest.render_duration(tdoc) }} {{ _('hour(s)') }}</span>
+        <span class="problem__tag-item icon icon-schedule">{{ contest.render_exam_duration(tdoc) }}</span>
         <span class="problem__tag-item">{{ _('Host') }}: {{ user.render_inline(udict[tdoc.owner], badge=false) }}</span>
         <span class="problem__tag-item icon icon-user--multiple">{{ tdoc['attend']|default(0) }}</span>
         {% if tsdoc.attend %}

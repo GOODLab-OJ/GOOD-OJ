@@ -1,0 +1,48 @@
+<script>
+function authorDiff(target,before,after) {
+  const a=before.split('\n'),b=after.split('\n');
+  const show=(line,tag)=>{
+    const node=document.createElement(tag);
+    node.textContent=(tag==='del'?'− ':tag==='ins'?'+ ':'  ')+line+'\n';
+    node.style.background=tag==='del'?'#e9525222':tag==='ins'?'#16ab6522':'transparent';
+    target.append(node);
+  };
+  target.replaceChildren();
+  if(a.length*b.length>200000){show(before,'del');show(after,'ins');return;}
+  const m=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)
+    m[i][j]=a[i]===b[j]?1+m[i+1][j+1]:Math.max(m[i+1][j],m[i][j+1]);
+  let i=0,j=0;
+  while(i<a.length||j<b.length){
+    if(a[i]===b[j]){ show(a[i++],'span');j++; }
+    else if(i<a.length&&(j===b.length||m[i+1][j]>=m[i][j+1])) show(a[i++],'del');
+    else show(b[j++],'ins');
+  }
+}
+async function authorPost(url, data) {
+  const form = data instanceof FormData;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { Accept: 'application/json', ...(!form && {'Content-Type': 'application/json'}) },
+    body: form ? data : JSON.stringify(data),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result?.error || !result) {
+    throw new Error(result?.error?.params?.[2] || result?.error?.message || '操作失败，请检查登录状态和文件格式');
+  }
+  return result;
+}
+function downloadAuthorZip(zip, filename) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(zip),c=>c.charCodeAt(0))],{type:'application/zip'}));
+  a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function authorTask(button, status, work) {
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.textContent = '正在处理…';
+    try { await work(); } catch (e) { status.textContent = e.message; }
+    finally { button.disabled = false; }
+  });
+}
+</script>

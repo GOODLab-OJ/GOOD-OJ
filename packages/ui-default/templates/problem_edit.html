@@ -25,7 +25,7 @@
               <label>
                 <br>
                 <label class="checkbox">
-                  <input type="checkbox" name="hidden" value="on"{% if pdoc['hidden'] %} checked{% endif %} class="checkbox">{{ _('Hidden') }}
+                  <input type="checkbox" name="hidden" value="on"{% if not pdoc or pdoc['hidden'] %} checked{% endif %} class="checkbox">{{ _('Hidden') }}
                 </label>
               </label>
             </div>
@@ -43,7 +43,7 @@
                row:false,
                columns:3,
                label:'Difficulty',
-               help_text:'From 1-10',
+               help_text:'基础 1–2 / 简单 3–4 / 中等 5–7 / 困难 8–10',
                name:'difficulty',
                value:pdoc['difficulty'] or ''
              }) }}
@@ -85,6 +85,9 @@
     </div>
   </div>
   <div class="medium-3 columns">
+    {% if handler.user.portal == 'teacher' and handler.user.hasPerm(perm.PERM_CREATE_PROBLEM) %}
+    {% include "partials/ai_review.html" %}
+    {% endif %}
     <div class="section side visiable nojs--hide section--problem-sidebar-tags">
       <div class="section__header">
         <h1 class="section__title">{{ _('Categories') }} ({{ _('click to add') }})</h1>

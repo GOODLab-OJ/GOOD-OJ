@@ -4,6 +4,12 @@
   <div class="medium-9 columns">
     <div class="section">
       <div class="section__body">
+        <div class="typo">
+          <h2>导入 Hydro ZIP 题包</h2>
+          <p>单题包根目录放 problem.yaml（标题、标签、整数难度）、problem.md（题面）和 testdata/（config.yaml、1.in、1.out 等）。批量导入时每题一个一级目录。</p>
+          <p>仅上传可信题包，std/ 和 submissions/ 中的程序会自动提交判题。复试题请勾选隐藏。</p>
+          <a class="rounded primary button" href="{{ url('problem_convert') }}">下载模板 / AI 转换其他格式</a>
+        </div>
         <form method="post" enctype="multipart/form-data">
           <div class="row">
             <div class="medium-12 columns">
@@ -24,6 +30,7 @@
               label:'Hidden',
               columns:6,
               name:'hidden',
+              value:true,
               placeholder:_('Make the problem hidden.'),
               row:false
             }) }}

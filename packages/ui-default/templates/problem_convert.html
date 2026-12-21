@@ -1,0 +1,117 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include 'partials/authoring_client.html' %}
+<style>
+#convert textarea {min-height:190px;line-height:1.6}
+#convert label {line-height:1.8;margin-bottom:10px}
+#convert #pairs {line-height:1.55;margin:6px 0 14px;color:#34778b}
+#convert #feedback {line-height:1.7}
+</style>
+<div class="row"><div class="medium-8 columns">
+  <div class="section">
+    <div class="section__header"><h1 class="section__title">转换外部题包</h1></div>
+    <div class="section__body">
+      <form id="convert">
+        <label>单题 ZIP · 仅 UTF-8 文本数据 <input type="file" name="file" accept=".zip"></label>
+        <label>题目所在目录（可选）<input class="textbox" name="folder" placeholder="例如 2024CCCJuniorTestData/j1"></label>
+        <button class="primary rounded button" type="button" id="inspect">识别文件</button>
+        <div id="pairs" style="white-space:pre-wrap;max-height:150px;overflow:auto"></div>
+        <label>题目名称<input class="textbox" name="title"></label>
+        <label>题面 · 可直接粘贴原题<textarea class="textbox" rows="10" name="statement" placeholder="请包含输入、输出、范围和样例。"></textarea></label>
+        <label>标签（逗号分隔）<input class="textbox" name="tags"></label>
+        <label>难度<select name="difficulty" class="select">
+          <option value="">请选择</option>
+          <option value="2">基础</option><option value="4">简单</option><option value="6">中等</option><option value="9">困难</option>
+        </select></label>
+        <button class="rounded button" type="button" id="transform">AI 整理为中文题面</button>
+        <button class="primary rounded button" type="button" id="convert-zip">下载 Hydro ZIP</button>
+        <button class="primary rounded button" type="button" id="import-zip">确认导入为隐藏题</button>
+        <p id="feedback" role="status" style="white-space:pre-wrap"></p>
+        <details id="proposal" hidden><summary>预览 AI 改写</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere" id="convert-diff"></div>建议全文
+          <pre style="white-space:pre-wrap"></pre><button type="button" class="button" id="accept-text">采用改写</button>
+        </details>
+      </form>
+      {% include 'partials/verify_cases.html' %}
+    </div>
+  </div>
+</div><div class="medium-4 columns"><div class="section">
+  <div class="section__header"><h2 class="section__title">导入步骤</h2></div>
+  <div class="section__body typo">
+    <p>1. 选择一个普通编程题的压缩包。自动配对同目录同名的 .in 和 .out / .ans，识别 problem、task、statement 或 description 的 Markdown / TXT 题面。</p>
+    <p>2. 缺题面时先粘贴文本。AI 只接收经确认的标题和题面。{% if not configured %}尚未配置密钥，可以手动编辑。{% endif %}</p>
+    <p>3. 核对题目后直接导入隐藏题，或下载 ZIP 备份。转换会重新编号测试点，采用普通评测、2 秒、256 MB。特殊评测及原分组配置不会保留。</p>
+    <p>单包 8 MB，单文件 2 MB，最多 48 对。只转换有权使用的题目。</p>
+    <button id="template" type="button" class="button rounded">下载单题模板</button>
+    <a href="{{ url('problem_import_hydro') }}">导入 Hydro ZIP →</a>
+  </div>
+</div></div></div>
+
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const form = el('convert'), f = form.elements, status = el('feedback');
+  let revision=0, ready=false;
+  function invalidate(){
+    revision++; ready=false;
+    el('proposal').hidden=true;
+    el('pairs').textContent='';
+    status.textContent='请识别文件并核对题面和用例。';
+    if(f.statement.value===form.dataset.loaded) f.statement.value='';
+    el('verify-inputs').value='';
+    el('verify-inputs').dispatchEvent(new Event('input'));
+  }
+  f.file.onchange=invalidate;
+  f.folder.oninput=invalidate;
+  const send = action => {
+    const data = action === 'template' ? new FormData() : new FormData(form);
+    if(action==='import'||action==='convert'){
+      if(!ready)throw Error('请先识别单题 ZIP，确保输入和答案配对完整。');
+      if(action==='import')data.set('confirmed','yes');
+    }
+    data.set('action', action);
+    return authorPost(location.pathname, data);
+  };
+  authorTask(el('inspect'), status, async () => {
+    const current=revision;
+    const r = await send('inspect');
+    if(current!==revision)return;
+    ready=r.cases.length>0 && r.cases.every(c=>c.complete);
+    el('pairs').textContent = r.cases.map(c => (c.complete?'✓ ':'缺文件 · ')+c.name).join('\n');
+    if (r.statement && (!f.statement.value.trim() || f.statement.value===form.dataset.loaded || confirm('用包内题面替换当前文本？'))) {
+      f.statement.value=r.statement;
+      form.dataset.loaded=f.statement.value;
+    }
+    status.textContent = '已发现 '+r.cases.length+' 组数据。'+(r.statement?'请检查题面。':'未找到题面，请粘贴原文。');
+  });
+  authorTask(el('transform'), status, async () => {
+    const current=revision;
+    if (!confirm('确认此题可发送到 OpenAI？仅发送标题和题面。')) { status.textContent='已取消'; return; }
+    const r = await authorPost("{{ url('problem_review') }}", {title:f.title.value, statement:f.statement.value,share:true});
+    if(current!==revision)return;
+    status.textContent = r.suggestions.join('\n')+'\n建议难度：'+r.level+' · '+r.tags.join('、');
+    suggestInputs(r.inputs);
+    const preview = el('proposal');
+    authorDiff(el('convert-diff'),f.statement.value,r.statement);
+    preview.hidden=false; preview.open=true;
+    preview.querySelector('pre').textContent=r.title+'\n\n'+r.statement;
+    el('accept-text').onclick=()=>{
+      f.title.value=r.title; f.statement.value=r.statement; f.tags.value=r.tags.join(', ');
+      f.difficulty.value=[2,4,6,9][['基础','简单','中等','困难'].indexOf(r.level)];
+      preview.hidden=true;
+    };
+  });
+  authorTask(el('import-zip'),status,async()=>{
+    if(!ready)throw Error('请先识别单题 ZIP，确保输入和答案配对完整。');
+    if(!confirm('已核对题面、难度、输入和标准答案，确认创建一份新的隐藏题？')){ status.textContent='已取消'; return; }
+    const r=await send('import');
+    ready=false;
+    location.assign(r.url);
+  });
+  for (const id of ['convert-zip','template']) authorTask(el(id),status,async()=>{
+    const r = await send(id==='template'?'template':'convert');
+    downloadAuthorZip(r.zip,'hydro-'+id+'.zip');
+    status.textContent='已生成 ZIP，可前往 Hydro 导入页上传。';
+  });
+})();
+</script>
+{% endblock %}

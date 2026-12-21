@@ -228,8 +228,8 @@ class DomainRoleHandler extends ManageHandler {
     @requireSudo
     @param('roles', Types.ArrayOf(Types.Role))
     async postDelete(domainId: string, roles: string[]) {
-        if (new Set(roles).intersection(new Set(['root', 'default', 'guest'])).size > 0) {
-            throw new ValidationError('role', null, 'You cannot delete root, default or guest roles');
+        if (new Set(roles).intersection(new Set(['root', 'default', 'guest', 'candidate'])).size > 0) {
+            throw new ValidationError('role', null, 'You cannot delete built-in roles');
         }
         await Promise.all([
             domain.deleteRoles(domainId, roles),

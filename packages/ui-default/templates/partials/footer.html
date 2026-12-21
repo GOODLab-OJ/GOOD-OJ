@@ -1,5 +1,6 @@
 <div class="footer">
   <div class="row"><div class="columns">
+  {#
   {% if show_topics|default(true) %}
     <div class="row footer__links">
       <div class="medium-3 large-2 columns footer__category expandable">
@@ -55,7 +56,9 @@
       </div>
     </div>
   {% endif %}
+  #}
     <div class="footer__extra-link clearfix">
+      {#
       <div class="footer__extra-left">
         <ol class="clearfix">
           {% if not show_topics|default(true) %}
@@ -89,6 +92,7 @@
           </li>
         </ol>
       </div>
+      #}
       <div class="footer__extra-right">
         <ol class="clearfix">
           {%- for html in (handler.domain.ui.footer_extra_html|default('')).split('\n') -%}
@@ -97,7 +101,7 @@
           {%- for html in (model.system.get('ui-default.footer_extra_html')|default('')).split('\n') -%}
             <li class="footer__extra-link-item">{{ html|safe }}</li>
           {%- endfor -%}
-          <li class="footer__extra-link-item">Worker {{ process.env.NODE_APP_INSTANCE }}, {{ Date.now() - handler.args.__start }}ms</li>
+          {# <li class="footer__extra-link-item">Worker {{ process.env.NODE_APP_INSTANCE }}, {{ Date.now() - handler.args.__start }}ms</li> #}
           <!-- Prepare {{ handler.args.__prepareDone - handler.args.__prepare }}ms -->
           <!-- Method {{ handler.args.__methodDone - handler.args.__method }}ms -->
           {# You are not permitted to hide, edit, cover or remove the following copyright info unless you have purchased an active enterprise license. #}

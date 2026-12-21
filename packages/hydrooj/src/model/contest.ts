@@ -18,7 +18,7 @@ import bus from '../service/bus';
 import db from '../service/db';
 import type { Handler } from '../service/server';
 import { Optional } from '../typeutils';
-import { PERM, PRIV, STATUS, STATUS_SHORT_TEXTS } from './builtin';
+import { PERM, STATUS, STATUS_SHORT_TEXTS } from './builtin';
 import * as document from './document';
 import MessageModel from './message';
 import problem, { ProblemModel } from './problem';
@@ -1022,8 +1022,8 @@ export function canShowSelfRecord(this: { user: User }, tdoc: Tdoc, allowPermOve
 }
 
 export function canShowScoreboard(this: { user: User }, tdoc: Tdoc, allowPermOverride = true) {
-    if (isDone(tdoc)) {
-        return this.user.uname === 'root' && this.user.priv === PRIV.PRIV_ALL;
+    if (isDone(tdoc) || tdoc.keepScoreboardHidden) {
+        return this.user.own(tdoc) || this.user.hasPerm(PERM.PERM_EDIT_DOMAIN);
     }
     if (RULES[tdoc.rule].showScoreboard(tdoc, new Date())) return true;
     if (allowPermOverride && canViewHiddenScoreboard.call(this, tdoc)) return true;

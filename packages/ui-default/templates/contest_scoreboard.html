@@ -6,6 +6,29 @@
 {% set type = 'contest' %}
 
 {% block content %}
+{% if releaseState %}
+{% include 'partials/authoring_client.html' %}
+<div class="row"><div class="columns"><section class="section"><div class="section__body">
+  <h2 class="section__title">成绩复核 · {{ '已发布' if tdoc.publishedAt else '未发布' }}</h2>
+  <p style="margin:12px 0">待处理草稿 {{ releaseState.drafts }} 份（失败 {{ releaseState.failed }} 份） · 判题中或异常 {{ releaseState.judging }} 份。发布后每名考生只能查看本人成绩。</p>
+  {% if not releaseState.drafts and not releaseState.judging %}
+  <button id="release" class="primary rounded button">{{ '重新发布' if tdoc.publishedAt else '复核并发布成绩' }}</button>
+  {% endif %}
+  {% if releaseState.failed %}<button id="retry" class="button">重试失败的交卷</button>{% endif %}
+  {% if tdoc.publishedAt %}<button class="rounded button" id="withdraw">撤回成绩</button>{% endif %}
+  <span id="release-message" role="status"></span>
+</div></section></div></div>
+<script>
+for (const action of ['release','withdraw','retry']) {
+  const btn=document.getElementById(action), status=document.getElementById('release-message');
+  if(btn) authorTask(btn,status,async()=>{
+    if(!confirm('确认'+btn.textContent+'？')){status.textContent='';return;}
+    await authorPost("{{ url('exam_release',tid=tdoc.docId) }}",{action,confirmed:true});
+    location.reload();
+  });
+}
+</script>
+{% endif %}
 <div class="row"><div class="medium-12 columns scoreboard--{{ tdoc.rule }}">
   <div class="section visible">
     <div class="section__header">

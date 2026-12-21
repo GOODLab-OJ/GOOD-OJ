@@ -19,6 +19,7 @@
     {% endif %}{% endfor %}
     {% block content %}{% endblock %}
   </div>
+  {% if handler.user.portal == 'candidate' %}{% set show_topics = false %}{% endif %}
   {% include "partials/footer.html" %}
 </div>
 {% if UserContext and not handler.user._id %}{% include "partials/login_dialog.html" %}{% endif %}

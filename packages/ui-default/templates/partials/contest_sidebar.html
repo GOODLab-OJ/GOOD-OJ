@@ -66,20 +66,20 @@
       </a></li>
       {% if page_name == 'contest_detail' and tsdoc.attend and model.contest.isOngoing(tdoc, tsdoc) %}
       <li class="menu__item">
-        <form action="{{ url('contest_detail', tid=tdoc.docId) }}" method="POST" onsubmit='return confirm({{ _("Confirm end contest early? You will not be able to submit after this.")|json|safe }});'>
+        <form action="{{ url('contest_detail', tid=tdoc.docId) }}" method="POST" onsubmit='return confirm("确认提前交卷？已提交 {{ summary.submitted }} 题，待交草稿 {{ summary.drafts }} 题，未作答 {{ summary.blank }} 题。{{ "将提交服务器已保存的最新代码，请先确认编辑窗口已保存。" if tdoc.autoSubmit else "只统计正式提交。" }}交卷后无法继续答题。");'>
           <input type="hidden" name="operation" value="early_end">
           <button class="menu__link" type="submit">
-            <span class="icon icon-delete"></span> {{ _('End Contest Early') }}
+            <span class="icon icon-delete"></span> 提前交卷
           </button>
         </form>
       </li>
       {% endif %}
     {% endif %}{# not attend and not done #}
-    {% if model.contest.canShowScoreboard.call(handler, tdoc, False) %}
+    {% if handler.user.hasPerm(perm.PERM_VIEW_CONTEST_SCOREBOARD) and model.contest.canShowScoreboard.call(handler, tdoc, False) %}
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_scoreboard', tid=tdoc.docId) }}">
         <span class="icon icon-statistics"></span> {{ _('Scoreboard') }}
       </a></li>
-    {% elif model.contest.canShowScoreboard.call(handler, tdoc, true) %}
+    {% elif handler.user.hasPerm(perm.PERM_VIEW_CONTEST_SCOREBOARD) and model.contest.canShowScoreboard.call(handler, tdoc, true) %}
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_scoreboard', tid=tdoc.docId) }}">
         <span class="icon icon-statistics"></span> {{ _('Scoreboard (Hidden)') }}
       </a></li>
@@ -90,9 +90,11 @@
       </a></li>
     {% endif %}
     {% if handler.user.own(tdoc) or handler.user.hasPerm(perm.PERM_EDIT_CONTEST) %}
-      <li class="menu__item"><a class="menu__link" href="{{ url('contest_edit', tid=tdoc.docId) }}">
+      {% if not tdoc.paperId %}<li class="menu__item"><a class="menu__link" href="{{ url('contest_edit', tid=tdoc.docId) }}">
         <span class="icon icon-edit"></span> {{ _('Edit Contest') }}
-      </a></li>
+      </a></li>{% else %}
+      <li class="menu__item"><a class="menu__link" href="{{ url('paper_main') }}">我的试卷 · 第 {{ tdoc.paperVersion }} 版</a></li>
+      {% endif %}
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_manage', tid=tdoc.docId) }}">
         <span class="icon icon-settings"></span> {{ _('Contest Management') }}
       </a></li>
@@ -131,7 +133,7 @@
       <dt>{{ _('Problem') }}</dt><dd>{{ tdoc.pids.length }}</dd>
       <dt>{{ _('Start at') }}</dt><dd>{{ contest.render_time(tsdoc.startAt or tdoc.beginAt) }}</dd>
       <dt>{{ _('End at') }}</dt><dd>{{ contest.render_time(tsdoc.endAt or tdoc.endAt) }}</dd>
-      <dt>{{ _('Duration') }}</dt><dd>{{ contest.render_duration(tdoc) }} {{ _('hour(s)') }}</dd>
+      <dt>{{ _('Duration') }}</dt><dd>{{ contest.render_exam_duration(tdoc) }}</dd>
       <dt>{{ _('Host') }}</dt><dd>{{ user.render_inline(owner_udoc, badge=false) }}</dd>
       <dt>{{ _('Partic.') }}</dt><dd>{{ tdoc['attend']|default(0) }}</dd>
     </dl>

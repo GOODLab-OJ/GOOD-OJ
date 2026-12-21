@@ -1,0 +1,50 @@
+{% include 'partials/authoring_client.html' %}
+<div class="section side">
+  <div class="section__header"><h2 class="section__title">命题检查</h2></div>
+  <div class="section__body">
+    <p>本地检查题面结构。AI 可建议难度、标签及边界输入，不自动改变判题数据。</p>
+    <label><input type="checkbox" id="review-share"> 允许向 OpenAI 发送标题、题面和用例统计摘要（仅非保密题）</label>
+    <button type="button" class="rounded primary button" id="review-run">检查题目</button>
+    <div id="review-status" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+    <details hidden id="review-preview"><summary>对比题面改动</summary><div id="review-diff" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>建议全文<pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+    <button hidden type="button" id="review-apply" class="rounded button">采用建议难度和标签</button>
+    {% include 'partials/verify_cases.html' %}
+  </div>
+</div>
+
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const field = name => document.querySelector('[name="'+name+'"]');
+  const apply = el('review-apply'), status = el('review-status');
+  apply.style.display = 'none';
+  authorTask(el('review-run'), status, async () => {
+    apply.style.display = 'none';
+    el('review-preview').hidden=true;
+    let statement = field('content').value;
+    try {
+      const entries = JSON.parse(statement);
+      if (Array.isArray(entries)) statement = entries.map(e => e.content || '').join('\n');
+    } catch {}
+    const r = await authorPost("{{ url('problem_review') }}", {
+      problemId:{{ pdoc.docId if pdoc else 0 }}, title: field('title').value, statement, share: el('review-share').checked,
+    });
+    status.textContent = r.suggestions.join('\n');
+    if (!r.level) return;
+    suggestInputs(r.inputs);
+    status.textContent += '\n建议：' + r.level + ' · ' + r.tags.join('、') +
+      '\n候选输入（需自行核验）\n' + r.inputs.join('\n—\n');
+    authorDiff(el('review-diff'),statement,r.statement);
+    el('review-preview').hidden=false;
+    el('review-preview').querySelector('pre').textContent=r.statement;
+    apply.hidden = false;
+    apply.style.display = '';
+    apply.onclick = () => {
+      field('difficulty').value = [2,4,6,9][['基础','简单','中等','困难'].indexOf(r.level)];
+      field('tag').value = r.tags.join(', ');
+      field('tag').dispatchEvent(new Event('change',{bubbles:true}));
+      apply.style.display = 'none';
+    };
+  });
+})();
+</script>

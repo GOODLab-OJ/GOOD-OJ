@@ -43,9 +43,13 @@ export function getNodes(name: UIInjectableFields) {
     return nodes[name];
 }
 
-inject('Nav', 'problem_main', { prefix: 'problem' }, PERM.PERM_VIEW_PROBLEM);
+inject('Nav', 'homepage', { prefix: 'homepage' }, PRIV.PRIV_USER_PROFILE);
+inject('Nav', 'problem_main', { prefix: 'problem' }, PERM.PERM_VIEW_PROBLEM, (h) => h.user.portal === 'teacher');
+inject('Nav', 'paper_main', { prefix: 'paper' }, PERM.PERM_CREATE_CONTEST, (h) => h.user.portal === 'teacher');
 inject('Nav', 'contest_main', { prefix: 'contest' }, PERM.PERM_VIEW_CONTEST);
-inject('Nav', 'record_main', { prefix: 'record' }, PERM.PERM_VIEW_RECORD);
+inject('Nav', 'exam_records', { prefix: 'exam_records' }, PERM.PERM_VIEW_CONTEST, (h) => h.user.portal !== 'teacher');
+inject('Nav', 'my_grades', { prefix: 'my_grades' }, PERM.PERM_VIEW_CONTEST, (h) => h.user.portal === 'student');
+inject('Nav', 'record_main', { prefix: 'record' }, PERM.PERM_VIEW_RECORD, (h) => h.user.portal === 'teacher');
 inject('Nav', 'domain_dashboard', { prefix: 'domain' }, PERM.PERM_EDIT_DOMAIN);
 inject('Nav', 'manage_dashboard', { prefix: 'manage' }, PRIV.PRIV_EDIT_SYSTEM);
 inject('ProblemAdd', 'problem_create', { icon: 'add', text: 'Create Problem' });

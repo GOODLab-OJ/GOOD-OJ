@@ -20,7 +20,7 @@
           </li>
           <li>
             <span class="icon icon-schedule--fill"></span>
-            {{ _('Duration') }}: {{ contest.render_duration(tdoc) }} {{ _('hour(s)') }}
+            {{ _('Duration') }}: {{ contest.render_exam_duration(tdoc) }}
           </li>
           <li>
             <span class="icon icon-user--multiple"></span>
@@ -107,7 +107,7 @@
                     <li class="contest-tag-rated"><span class="icon icon-star"></span>Rated</li>
                   {% endif %}
                   <li>
-                    <span class="icon icon-schedule--fill text-blue"></span> {{ contest.render_duration(tdoc) }} {{ _('hour(s)') }}
+                    <span class="icon icon-schedule--fill text-blue"></span> {{ contest.render_exam_duration(tdoc) }}
                   </li>
                   <li>
                     <span class="icon icon-user--multiple"></span> {{ tdoc['attend']|default(0) }}
@@ -133,11 +133,12 @@
     <div class="section side">
       <div class="section__header">
         <h1 class="section__title">
-          {{ _('Create Contest') }}
+          创建考试
         </h1>
       </div>
       <div class="section__body">
-        <p><a href="{{ url('contest_create') }}" class="expanded primary button">{{ _('Create a contest') }}</a></p>
+        <p><a href="{{ url('paper_main') }}" class="expanded primary button">智能组卷并发布</a></p>
+        <p><a href="{{ url('contest_create') }}" class="expanded button">手动创建考试</a></p>
       </div>
     </div>
   {% endif %}

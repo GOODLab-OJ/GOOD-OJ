@@ -18,6 +18,7 @@ import {
 } from '../error';
 import { ContestStatusDoc, FileInfo, ScoreboardConfig, Tdoc } from '../interface';
 import { PERM, PRIV, STATUS } from '../model/builtin';
+import { answers, closeAnswers, pending } from '../model/examAnswer';
 import * as contest from '../model/contest';
 import message from '../model/message';
 import * as oplog from '../model/oplog';
@@ -31,6 +32,8 @@ import {
 } from '../service/server';
 
 export class ContestListHandler extends Handler {
+    recordsOnly = false;
+
     @param('rule', Types.Range(contest.RULES), true)
     @param('group', Types.Name, true)
     @param('page', Types.PositiveInt, true)
@@ -58,12 +61,27 @@ export class ContestListHandler extends Handler {
             ...group ? { assign: { $in: [group] } } : {},
             ...q ? { title: { $regex } } : {},
         };
+        if (this.recordsOnly) {
+            const attended = await contest.getMultiStatus(domainId, { uid: this.user._id, attend: 1 }).project({ docId: 1 }).toArray();
+            Object.assign(filter, { docId: { $in: attended.map((s) => s.docId) } });
+        }
         await this.ctx.parallel('contest/list', filter, this);
         const cursor = contest.getMulti(domainId, filter).sort({ endAt: -1, beginAt: -1, _id: -1 });
         let qs = rule ? `rule=${rule}` : '';
         if (group) qs += qs ? `&group=${group}` : `group=${group}`;
         if (q) qs += `${qs ? '&' : ''}q=${encodeURIComponent(q)}`;
         const [tdocs, tpcount] = await this.paginate(cursor, page, 'contest');
+        if (this.recordsOnly) {
+            const exams = tdocs.map((tdoc) => ({
+                docId: tdoc.docId,
+                title: tdoc.title,
+                beginAt: tdoc.beginAt,
+                visible: contest.canShowSelfRecord.call(this, tdoc),
+            }));
+            this.response.template = 'exam_records.html';
+            this.response.body = { page, tpcount, exams };
+            return;
+        }
         const tids = [];
         for (const tdoc of tdocs) tids.push(tdoc.docId);
         const tsdict = await contest.getListStatus(domainId, this.user._id, tids);
@@ -73,6 +91,10 @@ export class ContestListHandler extends Handler {
             page, tpcount, qs, rule, tdocs, tsdict, groups: groupsFilter, group, q,
         };
     }
+}
+
+class ExamRecordsHandler extends ContestListHandler {
+    recordsOnly = true;
 }
 
 export class ContestDetailBaseHandler extends Handler {
@@ -137,7 +159,8 @@ export class ContestDetailBaseHandler extends Handler {
             {
                 name: 'contest_scoreboard',
                 args: { tid, prefix: 'contest_scoreboard' },
-                checker: () => contest.canShowScoreboard.call(this, this.tdoc, true),
+                checker: () => this.user.hasPerm(PERM.PERM_VIEW_CONTEST_SCOREBOARD)
+                    && contest.canShowScoreboard.call(this, this.tdoc, true),
             },
             {
                 name: 'problem_detail',
@@ -159,9 +182,15 @@ export class ContestDetailHandler extends ContestDetailBaseHandler {
     async get(domainId: string, tid: ObjectId) {
         this.response.template = 'contest_detail.html';
         const udict = await user.getList(domainId, [this.tdoc.owner]);
+        const activeDrafts = this.tdoc.autoSubmit && this.tsdoc?.attend ? await answers.find({
+            domainId, tid, uid: this.user._id, state: 'draft',
+        }).project({ pid: 1 }).toArray() : [];
+        const submittedPids = Object.keys(this.tsdoc?.detail || {}).map(Number);
+        const summary = { submitted: submittedPids.length, drafts: activeDrafts.length,
+            blank: this.tdoc.pids.filter((pid) => !submittedPids.includes(pid) && !activeDrafts.some((a) => a.pid === pid)).length };
         this.response.body = {
             tdoc: this.tdoc,
-            tsdoc: this.tsdocAsPublic(),
+            tsdoc: this.tsdocAsPublic(), summary,
             udict,
             files: (this.tsdoc?.attend && !contest.isNotStarted(this.tdoc)) ? sortFiles(this.tdoc.privateFiles || []) : [],
             urlForFile: (filename: string) => this.url('contest_file_download', { tid, filename, type: 'private' }),
@@ -197,6 +226,7 @@ export class ContestDetailHandler extends ContestDetailBaseHandler {
         if (!contest.isOngoing(this.tdoc, this.tsdoc)) throw new ContestNotLiveError(domainId, tid);
         const now = new Date();
         await contest.setStatus(domainId, tid, this.user._id, { endAt: now, ...(!this.tsdoc.startAt ? { startAt: now } : {}) });
+        if (this.tdoc.autoSubmit) await closeAnswers(this.tdoc, this.user._id, now);
         this.back();
     }
 }
@@ -426,6 +456,7 @@ export class ContestEditHandler extends Handler {
         contestDuration: number = null, maintainer: number[] = [], allowViewCode = false, allowPrint = false,
         keepScoreboardHidden = false, langs: string[] = [],
     ) {
+        if (this.tdoc?.paperId) throw new ValidationError('tid', null, '已发布试卷不可编辑，请从我的试卷中复用');
         if (!Object.keys(contest.RULES).includes(rule) || contest.RULES[rule].hidden) throw new ValidationError('rule');
         if (autoHide) this.checkPerm(PERM.PERM_EDIT_PROBLEM);
         const pids = _pids.replace(/，/g, ',').split(',').map((i) => +i).filter((i) => i);
@@ -930,6 +961,7 @@ declare module 'cordis' {
 
 export async function apply(ctx: Context) {
     ctx.Route('contest_create', '/contest/create', ContestEditHandler);
+    ctx.Route('exam_records', '/exam-records', ExamRecordsHandler, PERM.PERM_VIEW_CONTEST);
     ctx.Route('contest_main', '/contest', ContestListHandler, PERM.PERM_VIEW_CONTEST);
     ctx.Route('removed_team', '/contest/team', NotFoundHandler); // before /contest/:tid: "team" is not a valid ObjectId
     ctx.Route('contest_detail', '/contest/:tid', ContestDetailHandler, PERM.PERM_VIEW_CONTEST);
@@ -975,6 +1007,7 @@ export async function apply(ctx: Context) {
                 const page_name = 'contest_scoreboard';
                 const availableViews = scoreboard.getAvailableViews(tdoc.rule, this);
                 this.response.body = {
+                    releaseState: tdoc.paperId && contest.isDone(tdoc) ? await pending(tdoc) : null,
                     tdoc: this.tdoc, tsdoc: this.tsdocAsPublic(), rows, udict, pdict, page_name, groups, availableViews,
                 };
                 this.response.pjax = 'partials/scoreboard.html';

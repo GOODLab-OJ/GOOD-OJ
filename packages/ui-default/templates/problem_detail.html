@@ -1,5 +1,6 @@
 {% extends "layout/basic.html" %}
 {% block content %}
+{% include 'partials/exam_save.html' %}
 <script>
 {{ set(UiContext, {
   problemId: pdoc.pid|default(pdoc.docId),

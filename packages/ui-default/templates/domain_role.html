@@ -46,7 +46,7 @@
       </thead>
       <tbody>
       {%- for role in roles -%}
-        {% set isBuiltin = role._id in ['default', 'guest', 'root'] %}
+        {% set isBuiltin = role._id in ['default', 'guest', 'root', 'candidate'] %}
         <tr{% if not isBuiltin %} data-role="{{ role._id }}"{% endif %}>
           <td class="col--checkbox">
             <label class="compact checkbox">

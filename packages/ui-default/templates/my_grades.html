@@ -1,0 +1,16 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+<div class="row"><div class="medium-10 medium-centered columns">
+  <section class="section">
+    <div class="section__header"><h1 class="section__title">我的成绩</h1></div>
+    <div class="section__body typo">
+      <p>仅显示已由教师复核发布的个人成绩。各题得分已按试卷分值加权。</p>
+      {% for result in results %}
+      <h2>{{ result.title }}　<strong>{{ result.score | round(2) }} / {{ result.total }}</strong></h2>
+      <p>{% for mark in result.marks %}第 {{ loop.index }} 题　{{ mark | round(2) }} 分　{% endfor %}</p>
+      <p class="supplementary">发布时间　{{ datetimeSpan(result.publishedAt)|safe }}</p>
+      {% else %}<p>暂无已发布的成绩。</p>{% endfor %}
+    </div>
+  </section>
+</div></div>
+{% endblock %}

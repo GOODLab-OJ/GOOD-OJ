@@ -1,0 +1,494 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+<style>
+  #paper [hidden],#paper[data-mode=manual] .swap,#paper[data-mode=manual] .lock-box {display:none!important}
+  #paper select,#paper input,#paper textarea,#paper label,#paper .paper-grid>* {min-width:0;max-width:100%}
+  #paper select,#paper #history {width:100%;text-overflow:ellipsis}
+  #paper .paper-grid :is(.select,.textbox) {margin-bottom:0}
+  #paper .paper-modes {display:flex;gap:4px;padding:4px;border-radius:8px;background:#899db51c;margin-bottom:8px}
+  #paper .paper-modes button {flex:1;padding:10px 0;line-height:1.4;border-radius:6px;color:inherit;cursor:pointer;background:transparent}
+  #paper .paper-modes button[aria-pressed=true] {color:white;background:#2277ba;font-weight:600}
+  #paper #mode-help {margin:6px 0 18px;font-size:14px}
+  #paper details {margin:12px 0;line-height:1.7;overflow-wrap:anywhere}
+  #paper summary {cursor:pointer;color:#247bb6}
+  #paper .paper-box {padding:12px 16px;border-radius:8px;background:#4893d00c;border:1px solid #4893d038;margin:16px 0}
+  #paper #priorities {display:flex;flex-wrap:wrap;gap:0 16px}
+  #paper #priorities label {margin:3px 0}
+  #paper .paper-head {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+  #paper .paper-head strong,#paper .paper-box strong {font-weight:600}
+  #paper #slots {scroll-margin-top:65px}
+  #paper .paper-note,#paper .analysis {line-height:1.6;font-size:13px;overflow-wrap:anywhere}
+  #paper .analysis {grid-column:1/-1;padding:6px 10px;margin:4px 0;background:#4893d010;border-left:3px solid #4893d065}
+  #paper .paper-box p {margin:5px 0;font-size:14px;overflow-wrap:anywhere}
+  #paper .paper-box p.warning {color:#b55f10}
+  #paper #paper-status:empty,#paper #plan-status:empty {display:none}
+  #paper #plan-status {line-height:1.6;margin-top:6px}
+  #paper .paper-grid.basics {grid-template-columns:minmax(0,2fr) 1.2fr 1fr 1fr}
+  #paper .paper-grid.quantities {grid-template-columns:repeat(4,1fr);margin:10px 0}
+  #paper .paper-grid.quantities label {white-space:nowrap}
+  #paper .preview {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  #paper .preview button {margin:0}
+  #paper .detail {margin-left:4px;overflow-wrap:anywhere}
+  .paper-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}
+  .paper-slot {padding:16px 0;border-bottom:1px solid #8899aa42}
+  .paper-slot .paper-choice {grid-column:span 2}
+  .paper-slot select {width:100%;max-width:100%}
+  .paper-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .paper-actions .button {margin:0}
+  #paper-status {padding:12px 0;white-space:pre-wrap;line-height:1.65}
+  #paper label:has(input[type=checkbox]) {display:flex;align-items:center;gap:6px;line-height:1.5;margin:8px 0}
+  #paper input[type=checkbox] {width:auto;margin:0;flex:0 0 auto}
+  #paper .section__body p {line-height:1.65;margin:12px 0}
+  #paper #note {height:72px;min-height:60px}
+  @media(min-width:1100px){
+    .paper-slot {display:grid;grid-template-columns:76px 106px 60px minmax(130px,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0}
+    .paper-slot .paper-grid {display:contents}
+    .paper-slot .paper-choice {grid-column:auto}
+    .paper-slot .preview {grid-column:1/-1;font-size:13px}
+    .paper-slot .paper-actions {align-self:center;padding-top:12px}
+  }
+  @media(max-width:1099px) {
+    #paper .paper-grid.basics {grid-template-columns:1fr 1fr}
+    #paper .paper-slot .paper-grid {grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px}
+    #paper .paper-slot .paper-grid + .paper-grid {display:block}
+    #paper .paper-grid.quantities {gap:6px}
+    #paper .preview {font-size:13px;margin-top:6px}
+  }
+  @media(max-width:520px) { #paper .paper-modes button {font-size:13px} #paper .paper-box {padding:10px}}
+  @media(max-width:420px){ .paper-slot .paper-choice {grid-column:span 1} }
+</style>
+<div class="row" id="paper" data-bank="{{ bank|json }}" data-levels="{{ levels|json }}">
+  <div class="medium-8 columns">
+    <section class="section">
+      <div class="section__header"><h1 class="section__title">智能组卷</h1></div>
+      <div class="section__body">
+        <div class="paper-modes" role="group" aria-label="组卷模式">
+          <button data-select="ai" aria-pressed="false">AI 智能组卷</button>
+          <button data-select="random" aria-pressed="false">条件随机组卷</button>
+          <button data-select="manual" aria-pressed="false">手动组卷</button>
+        </div>
+        <p id="mode-help" role="status"></p>
+        <div class="paper-grid basics">
+          <label>考试名称<input class="textbox" id="paper-title" value="研究生复试上机考试"></label>
+          <label>考试场景<select class="select" id="scenario"><option value="interview">复试机试</option><option value="course">课程考试</option></select></label>
+          <label>目标总分<input class="textbox" id="total" type="number" min="1" value="100"></label>
+          <label>时长（分钟）<input class="textbox" type="number" id="minutes" value="90" min="1" max="1440"></label>
+        </div>
+        <details id="library" style="margin:10px 0;line-height:1.8">
+          <summary style="cursor:pointer;color:#2577a7">我的试卷与历史版本</summary>
+          <select id="history" class="select" style="max-width:100%"></select>
+          <div id="history-info" class="supplementary"></div>
+          <div class="paper-actions">
+            <button class="button compact" id="restore">打开版本</button>
+            <button class="button compact" id="reuse">复用为新试卷</button>
+            <button class="button compact" id="delete-version">移除此版本</button>
+          </div>
+          <div id="library-status" role="status"></div>
+        </details>
+        <div class="paper-box" id="ai-settings" hidden>
+          <strong>AI 选题偏好</strong>
+          <div id="priorities">
+            {% for key, name in priorities %}<label><input type="checkbox" value="{{ key }}" checked>{{ name }}</label>{% endfor %}
+          </div>
+          <div class="paper-note supplementary">难度、指定知识点及锁定题优先。历史范围为我在当前域最近开考的 20 场组卷考试。</div>
+          <div class="paper-head">
+            <label for="note">补充要求（可留空）</label>
+            <button class="button compact" id="plan" {% if not configured %}disabled{% endif %}>用 AI 从描述填表</button>
+          </div>
+          <textarea id="note" rows="2" maxlength="500" class="textbox" placeholder="例如，侧重代码实现，避免两题都用二分。也可描述题量、分值和时长后点击上方填表。"></textarea>
+          <label><input id="excerpts" type="checkbox"> 允许附加候选题面摘录（每题最多 320 字，帮助判断解法）</label>
+          <label><input id="share" type="checkbox" {% if not configured %}disabled{% endif %}> 同意将组卷条件、偏好、候选题信息及勾选的内容发送给 OpenAI</label>
+          <div class="paper-note supplementary">{% if configured %}选题会发送题号、标题、标签和难度。历史记录仅在本地处理。填表仅发送描述和可选难度、标签。请勿提交保密信息。{% else %}未配置 API 密钥，请使用手动或条件随机组卷。{% endif %}</div>
+          <div class="paper-actions" style="margin-top:10px">
+            <button class="primary button rounded" id="quick-generate" {% if not configured %}disabled{% endif %}>开始 AI 选题</button>
+            <span id="quick-summary" class="paper-note"></span>
+          </div>
+          <div id="plan-status" role="status"></div>
+        </div>
+        <div class="paper-head"><strong>题目与分值</strong><span id="summary" class="supplementary"></span></div>
+        <details id="distribution">
+          <summary>按难度批量设置题量</summary>
+          <div class="paper-grid quantities">
+            {% for level in levels %}<label>{{ level }}<input class="textbox quantity" type="number" min="0" max="12" value="1"></label>{% endfor %}
+          </div>
+          <div class="paper-actions">
+            <button class="button compact" id="apply-counts">按题量重建</button>
+            <span class="paper-note supplementary">共 1 至 12 题，按难度分配总分，可逐题修改。</span>
+          </div>
+          <div id="count-status" role="status"></div>
+        </details>
+        <div id="slots"></div>
+        <div class="paper-actions" style="margin-top:16px">
+          <button class="primary button rounded" id="generate" {% if not configured %}disabled{% endif %}>AI 智能组卷</button>
+          <button class="button rounded" id="add-slot">＋ 添加题目</button>
+          <button class="button rounded" id="save-paper">保存试卷</button>
+          <span id="version-label" class="supplementary">未保存</span>
+        </div>
+        <div id="paper-status" role="status"></div>
+        <div class="paper-box" id="report" hidden aria-live="polite">
+          <strong id="report-heading"></strong>
+          <p id="report-duration"></p>
+          <p id="report-levels"></p>
+          <p id="report-tags"></p>
+          <p id="report-overlap"></p>
+          <p id="report-reason"></p>
+          <p id="report-similarity"></p>
+          <p id="report-source" class="supplementary"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="medium-4 columns">
+    <section class="section">
+      <div class="section__header"><h2 class="section__title">发布考试</h2></div>
+      <div class="section__body">
+        <label>开始时间（浏览器本地时间，留空立即开考）<input class="textbox" id="start" type="datetime-local"></label>
+        <label>考生 UID 或用户组<input class="textbox" id="audience" placeholder="多个用逗号分隔"></label>
+        {% if groups.length %}<p>现有用户组：{{ groups|join('、') }}</p>{% endif %}
+        <p>每题取最高正式提交成绩，按分值加权。同分并列，排名仅限负责人及域管理员。</p>
+        <label><input type="checkbox" id="auto-submit" checked> 交卷时自动提交服务器已保存的最新代码</label>
+        <p class="supplementary">关闭后，仅计算考生主动提交的代码。文件上传需主动提交。</p>
+        <label><input type="checkbox" id="confirmed"> 已复核题面、答案、测试点和考生名单</label>
+        <button class="primary rounded expanded button" id="publish">确认发布考试</button>
+        <p id="publish-status" role="status"></p>
+      </div>
+    </section>
+    <section class="section"><div class="section__body typo">
+      <h2>可用题目 · {{ bank.length }}</h2>
+      <p>只列出当前域内已评级、有测试点的隐藏普通题。保存试卷会记录选题和分值，发布时会固定题面、附件及测试数据。复用历史试卷时请复核原题是否有变动。</p>
+      {% if handler.user.hasPerm(perm.PERM_CREATE_PROBLEM) %}
+        <p><a href="{{ url('problem_create') }}">新建题目与 AI 检查 →</a></p>
+        <p><a href="{{ url('problem_convert') }}">AI 转换外部题包 →</a></p>
+      {% endif %}
+      <a href="{{ url('problem_main') }}">题库管理 →</a>
+    </div></section>
+  </div>
+</div>
+<template id="slot-template">
+  <div class="paper-slot">
+    <div class="paper-grid">
+      <label>难度<select class="select level">{% for level in levels %}<option value="{{ loop.index0 }}">{{ level }}</option>{% endfor %}</select></label>
+      <label>知识点<select class="select tag"></select></label>
+      <label>分值<input class="textbox score" type="number" min="1"></label>
+    </div>
+    <div class="paper-grid">
+      <label class="paper-choice">题目预览<select class="select choice"></select></label>
+      <div class="paper-actions">
+        <label class="lock-box"><input type="checkbox" class="lock"> 锁定</label>
+        <button class="button compact swap">换题</button>
+        <button class="button compact remove">移除</button>
+      </div>
+    </div>
+    <div class="preview"><button class="button compact up" title="上移">↑</button><button class="button compact down" title="下移">↓</button> <a class="detail" target="_blank" rel="noopener"></a></div>
+    <div class="analysis" hidden></div>
+  </div>
+</template>
+{% include 'partials/authoring_client.html' %}
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const bank = JSON.parse(el('paper').dataset.bank);
+  const rows = () => Array.from(el('slots').children);
+  const field = (row,key) => row.querySelector('.'+key);
+  const status = el('paper-status');
+  const levels = JSON.parse(el('paper').dataset.levels);
+  const configured = !el('share').disabled;
+  let mode, busy = false, analysis = null;
+  const selected = () => rows().map(row=>bank.find(p=>p.id===+field(row,'choice').value));
+  function showReport() {
+    const problems=selected();
+    const complete=problems.length && problems.every(Boolean);
+    el('report').hidden=!complete;
+    rows().forEach((row,i)=>{
+      const line=field(row,'analysis'), p=analysis?.picks[i];
+      line.hidden=!p;
+      line.textContent=p ? [
+        p.locked?'保留题分析':'AI 推荐',p.reason,
+        '预期解法 '+p.algorithm,'时间复杂度 '+p.complexity,'约 '+p.minutes+' 分钟',
+        p.recentUses===undefined?'':'近期开考使用 '+p.recentUses+' 次',p.hasExcerpt?'':'仅依据题目信息推测',
+      ].filter(Boolean).join(' · ') : '';
+    });
+    if(!complete)return;
+    const tags=new Map();
+    problems.forEach((p,i)=>new Set(p.tags).forEach(tag=>tags.set(tag,[...(tags.get(tag)||[]),i+1])));
+    const overlap=Array.from(tags).filter(([,idx])=>idx.length>1).map(([tag,idx])=>tag+'（第 '+idx.join('、')+' 题）');
+    el('report-heading').textContent=analysis?'AI 组卷分析':'当前试卷统计';
+    el('report-levels').textContent=levels.map((name,i)=>name+' '+problems.filter(p=>p.level===i).length+' 题').join(' · ');
+    el('report-tags').textContent='覆盖 '+tags.size+' 个知识点'+(tags.size?'　'+Array.from(tags.keys()).join('、'):'');
+    el('report-overlap').textContent='重复标签　'+(overlap.join('，')||'无');
+    el('report-reason').textContent=analysis?.reason||'';
+    el('report-similarity').textContent=analysis?'解法比较　'+analysis.similarity:'';
+    el('report-source').textContent=analysis?'AI 从 '+analysis.candidateCount+' 道候选题中分析选择，含 '+analysis.excerptCount+' 份题面摘录。解法与用时为模型估计，请复核。':'';
+    const duration=el('report-duration');
+    duration.hidden=!analysis;
+    if(analysis){
+      const time=analysis.picks.reduce((sum,p)=>sum+p.minutes,0), left=+el('minutes').value-time;
+      duration.textContent='预计答题 '+time+' 分钟 / 考试 '+el('minutes').value+' 分钟　'+(left<0?'超出 '+(-left)+' 分钟，建议换题或延长考试':'剩余 '+left+' 分钟');
+      duration.classList.toggle('warning',left<0);
+    }
+  }
+  function invalidate(){
+    analysis=null;
+    status.textContent='';
+    showReport();
+  }
+  function modified(){
+    el('version-label').textContent='已修改';
+    el('confirmed').checked=false;
+    invalidate();
+  }
+  function setMode(next){
+    if(busy)return;
+    mode=next;
+    el('paper').dataset.mode=mode;
+    for(const b of document.querySelectorAll('[data-select]'))b.setAttribute('aria-pressed',String(b.dataset.select===mode));
+    el('ai-settings').hidden=mode!=='ai';
+    el('share').checked=false;
+    el('excerpts').checked=false;
+    el('generate').hidden=mode==='manual';
+    el('generate').disabled=mode==='ai'&&!configured;
+    el('generate').textContent=mode==='ai'?'AI 智能组卷':'按条件随机组卷';
+    el('mode-help').textContent={
+      ai:'由 AI 挑选具体题目并逐题说明理由。无需填写描述，确认授权后即可开始 AI 选题。',
+      random:'系统按难度和知识点在本地随机选题，保留锁定题。组卷和换题都不调用 AI。',
+      manual:'由你逐题选择，按难度和知识点筛选后直接保存。不会调用 AI。',
+    }[mode];
+    el('plan-status').textContent='';
+    status.textContent='';
+    refresh();
+  }
+  document.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{if(mode!==b.dataset.select)setMode(b.dataset.select);});
+  function refresh() {
+    let sum=0;
+    for (const row of rows()) {
+      sum+=+field(row,'score').value;
+      const p=bank.find(x=>x.id===+field(row,'choice').value);
+      const link=field(row,'detail');
+      link.textContent=p ? p.tags.join(' · ')+' ｜ '+p.count+' 个测试点 ｜ 查看题面 ↗' : '';
+      if(p)link.href="{{ url('problem_detail', pid='PLACEHOLDER') }}".replace('PLACEHOLDER',p.id);
+      else {link.removeAttribute('href');field(row,'lock').checked=false;}
+      field(row,'lock').disabled=!p;
+      const locked=field(row,'lock').checked && mode!=='manual';
+      for (const key of ['level','tag','choice','remove']) field(row,key).disabled=locked;
+      field(row,'choice').options[0].textContent=mode==='manual'?'请选择题目':mode==='ai'?'由 AI 推荐或手动选择':'随机匹配或手动选择';
+      field(row,'swap').textContent=mode==='ai'?'AI 换题':'随机换题';
+      field(row,'swap').disabled=locked||busy||!p||(mode==='ai'&&!configured);
+    }
+    el('quick-summary').textContent=busy?'正在处理，请稍候…':'按下方 '+rows().length+' 道题的条件选题，保留锁定题';
+    el('summary').textContent=rows().length+' 道题 · 已分配 '+sum+' / '+el('total').value+' 分';
+    el('confirmed').checked=false;
+    showReport();
+  }
+  function add(level,score,wanted='') {
+    if(rows().length>=12) return;
+    const row=el('slot-template').content.firstElementChild.cloneNode(true);
+    el('slots').append(row);
+    const l=field(row,'level'), tag=field(row,'tag'), sel=field(row,'choice');
+    l.value=level;field(row,'score').value=score;
+    function filter(resetTags) {
+      const list=bank.filter(p=>p.level===+l.value);
+      if(resetTags){
+        tag.replaceChildren(new Option('不限',''));
+        for(const t of new Set(list.flatMap(p=>p.tags)))tag.add(new Option(t,t));
+      }
+      sel.replaceChildren(new Option('',''));
+      for(const p of list.filter(p=>!tag.value||p.tags.includes(tag.value)))sel.add(new Option(p.title,p.id));
+    }
+    filter(true);
+    if(wanted){
+      if(!Array.from(tag.options).some(o=>o.value===wanted))tag.add(new Option(wanted+'（无题）',wanted));
+      tag.value=wanted;filter(false);
+    }
+    l.onchange=()=>filter(true);
+    tag.onchange=()=>filter(false);
+    row.onchange=e=>{
+      if(mode==='manual'&&e.target!==field(row,'score'))field(row,'lock').checked=false;
+      if(e.target!==field(row,'lock'))modified();
+      else el('version-label').textContent='已修改';
+      refresh();
+    };
+    field(row,'up').onclick=()=>{if(row.previousElementSibling)row.previousElementSibling.before(row);modified();refresh();};
+    field(row,'down').onclick=()=>{if(row.nextElementSibling)row.nextElementSibling.after(row);modified();refresh();};
+    field(row,'remove').onclick=()=>{row.remove();modified();refresh();};
+    field(row,'swap').onclick=()=>generate(row);
+  }
+  [10,20,30,40].forEach((score,i)=>add(i,score));
+  setMode(configured?'ai':'random');
+  el('add-slot').onclick=()=>{
+    if(rows().length>=12){status.textContent='最多 12 题';return;}
+    add(0,10);modified();refresh();
+  };
+  el('share').onchange=()=>{el('plan-status').textContent='';};
+  el('distribution').ontoggle=()=>{
+    if(!el('distribution').open)return;
+    document.querySelectorAll('.quantity').forEach((input,i)=>{input.value=rows().filter(r=>+field(r,'level').value===i).length;});
+  };
+  authorTask(el('apply-counts'),el('count-status'),async()=>{
+    const counts=Array.from(document.querySelectorAll('.quantity'),q=>q.valueAsNumber);
+    const n=counts.reduce((a,b)=>a+b,0), total=+el('total').value;
+    if(!counts.every(c=>Number.isInteger(c)&&c>=0)||n<1||n>12)throw Error('请设置 1 至 12 道题。');
+    if(!Number.isSafeInteger(total)||total<n||total>1000*n)throw Error('总分应为整数，每题 1 至 1000 分。');
+    const weights=counts.flatMap((c,i)=>Array(c).fill(i+1));
+    const sum=weights.reduce((a,b)=>a+b,0);
+    const scores=weights.map(w=>Math.max(1,Math.floor(w*total/sum)));
+    let diff=total-scores.reduce((a,b)=>a+b,0);
+    for(let i=n-1;diff;i=(i+n-1)%n){
+      if(diff<0&&scores[i]===1)continue;
+      scores[i]+=Math.sign(diff);diff-=Math.sign(diff);
+    }
+    if(scores.some(v=>v>1000))throw Error('每题最多 1000 分，请调整总分。');
+    el('count-status').textContent='';
+    if(!confirm('将替换当前题目、知识点、锁定和分值，继续吗？'))return;
+    el('slots').replaceChildren();
+    weights.forEach((w,i)=>add(w-1,scores[i]));
+    el('distribution').open=false;
+    modified();refresh();
+  });
+  el('scenario').onchange=()=>{
+    const title=el('paper-title');
+    if(['研究生复试上机考试','课程上机考试'].includes(title.value))
+      title.value=el('scenario').value==='course'?'课程上机考试':'研究生复试上机考试';
+  };
+  el('paper').addEventListener('input',e=>{
+    if(e.target!==el('confirmed'))el('confirmed').checked=false;
+    if(e.target.matches('#minutes,#total,#scenario,.score')){modified();refresh();}
+    if(e.target.id==='paper-title')el('version-label').textContent='已修改';
+    if(e.target.matches('#note,#priorities input'))invalidate();
+  });
+  function params(swap) {
+    const ids=rows().map(r=>+field(r,'choice').value);
+    const slots=rows().map((r,i)=>({
+      level:+field(r,'level').value,tag:field(r,'tag').value,score:+field(r,'score').value,
+      locked:((mode!=='manual'&&field(r,'lock').checked) || (swap && swap!==r))?ids[i]:0,
+      exclude:swap===r?ids[i]:0,
+    }));
+    return {slots,ids,total:+el('total').value,minutes:+el('minutes').value};
+  }
+  function payload(swap){
+    const data={...params(swap),mode,action:'generate'};
+    if(mode==='ai')Object.assign(data,{
+      share:el('share').checked,excerpts:el('excerpts').checked,note:el('note').value,scenario:el('scenario').value,
+      preferences:Array.from(el('priorities').querySelectorAll('input:checked'),e=>e.value),
+    });
+    return data;
+  }
+  function checkConsent(){
+    if(mode==='ai'&&!el('share').checked){
+      el('share').focus();
+      el('plan-status').textContent='请勾选同意发送组卷信息，或切换至本地组卷。';
+      throw Error(el('plan-status').textContent);
+    }
+    el('plan-status').textContent='';
+  }
+  function loading(value){
+    busy=value;
+    for(const id of ['generate','quick-generate','plan','save-paper','publish'])el(id).disabled=value||(!configured&&mode==='ai'&&['generate','quick-generate','plan'].includes(id));
+    refresh();
+  }
+  async function generate(swap){
+    if(busy||mode==='manual')return;
+    try{
+      const data=payload(swap);
+      if(swap&&data.ids.some(id=>!id))throw Error('请先选齐所有题目，再单独换题。');
+      if(data.slots.every(s=>s.locked))throw Error('所有题目均已锁定，请先解锁。');
+      checkConsent();
+      loading(true);
+      status.textContent=mode==='ai'?'AI 正在比较候选题、分析解法和用时…':'正在随机选题…';
+      const result=await authorPost(location.pathname,data);
+      if(JSON.stringify(payload(swap))!==JSON.stringify(data))throw Error('条件已变化，请重新组卷。');
+      rows().forEach((r,i)=>{field(r,'choice').value=result.ids[i];});
+      modified();
+      analysis=result.mode==='ai'?result:null;
+      status.textContent=analysis?'AI 已完成选题，逐题理由和整卷分析已更新。':result.reason;
+      return true;
+    }catch(e){status.textContent=e.message;if(swap)status.scrollIntoView({block:'center'});}
+    finally{loading(false);}
+  }
+  el('generate').onclick=()=>generate(null);
+  el('quick-generate').onclick=async()=>{
+    if(await generate(null))el('slots').scrollIntoView({block:'start'});
+    else el('plan-status').textContent=status.textContent;
+  };
+  el('plan').onclick=async()=>{
+    if(busy||mode!=='ai')return;
+    const feedback=el('plan-status');
+    try{
+      const note=el('note').value;
+      if(!note.trim())throw Error('请先描述试卷要求。直接 AI 选题无需填写。');
+      checkConsent();loading(true);
+      feedback.textContent='AI 正在填写表单…';
+      const r=await authorPost(location.pathname,{action:'plan',note,share:true});
+      if(note!==el('note').value||!el('share').checked)throw Error('描述或授权已变化，请重试。');
+      if(!confirm(r.minutes+' 分钟 · '+r.total+' 分\n'+r.slots.map(s=>levels[s.level]+' '+s.tag+' '+s.score+' 分').join('\n')+'\n替换当前题位和锁定设置？')){
+        feedback.textContent='已保留原表单';return;
+      }
+      setVersion(null);invalidate();
+      el('slots').replaceChildren();
+      el('minutes').value=r.minutes;el('total').value=r.total;
+      for(const s of r.slots)add(s.level,s.score,s.tag);
+      feedback.textContent='已填表，尚未选题。请核对条件后点击「AI 智能组卷」或切换至本地组卷。';
+    }catch(e){feedback.textContent=e.message;}
+    finally{loading(false);}
+  };
+  let paperId='', history=[];
+  const setVersion=p=>{
+    paperId=p?._id||'';
+    el('version-label').textContent=p?'已保存 · 第 '+p.version+' 版':'未保存';
+  };
+
+  const pick=()=>history[el('history').selectedIndex];
+  function showHistory(){
+    const p=pick();
+    el('history-info').textContent=p?p.minutes+' 分钟 · '+p.total+' 分 · '+p.titles.join(' / '):'尚未保存试卷';
+  }
+  el('history').onchange=showHistory;
+  async function list(){
+    history=(await authorPost(location.pathname,{action:'list'})).history;
+    el('history').replaceChildren(...history.map(p=>new Option(p.title+' · 第 '+p.version+' 版 · '+new Date(p.updated).toLocaleString(),p._id)));
+    showHistory();
+  }
+  const feedback=el('library-status');
+  el('library').ontoggle=()=>{if(el('library').open)list().catch(e=>{feedback.textContent=e.message;});};
+  for(const key of ['restore','reuse'])authorTask(el(key),feedback,async()=>{
+    const p=pick();
+    if(!p||!confirm('打开后会替换当前表单，并清空考生名单和开考时间。继续？')){feedback.textContent='';return;}
+    setVersion(key==='restore'?p:null);invalidate();el('share').checked=false;el('excerpts').checked=false;
+    el('slots').replaceChildren();el('paper-title').value=p.title;el('scenario').value=p.scenario;
+    el('minutes').value=p.minutes;el('total').value=p.total;
+    el('audience').value='';el('start').value='';el('note').value='';
+    p.slots.forEach((s,i)=>{
+      add(s.level,s.score,s.tag);
+      const row=rows().at(-1);
+      field(row,'choice').value=p.ids[i];
+      field(row,'lock').checked=!!s.locked && !!field(row,'choice').value;
+    });
+    refresh();
+    feedback.textContent=rows().some(row=>!field(row,'choice').value)?'有题目已不可用，请重新选题。':'已打开，请复核题目。';
+  });
+  authorTask(el('delete-version'),feedback,async()=>{
+    const p=pick();
+    if(!p||!confirm('移除此版本？已发布的考试不受影响。')){feedback.textContent='';return;}
+    await authorPost(location.pathname,{action:'delete',paperId:p._id});
+    if(p._id===paperId)setVersion(null);
+    await list();feedback.textContent='已移除';
+  });
+  authorTask(el('save-paper'),status,async()=>{
+    const current=()=>({...params(null),paperId,action:'save',title:el('paper-title').value,scenario:el('scenario').value});
+    const data=current();
+    if(data.ids.some(id=>!id))throw Error('请先选齐所有题目。');
+    const r=await authorPost(location.pathname,data);
+    if(JSON.stringify(data)!==JSON.stringify(current())){status.textContent='已保存之前的内容。当前修改尚未保存。';return;}
+    setVersion(r.paper);
+    status.textContent='试卷已保存。继续编辑会保留历史版本。';
+    if(el('library').open)await list();
+  });
+  authorTask(el('publish'),el('publish-status'),async()=>{
+    if(selected().some(p=>!p))throw Error('请先选齐所有题目。');
+    const start=el('start').value;
+    const result=await authorPost(location.pathname,{...params(null),paperId,action:'publish',autoSubmit:el('auto-submit').checked,title:el('paper-title').value,
+      scenario:el('scenario').value, start:start?new Date(start).toISOString():'',audience:el('audience').value,confirmed:el('confirmed').checked});
+    location.assign(result.url);
+  });
+})();
+</script>
+{% endblock %}

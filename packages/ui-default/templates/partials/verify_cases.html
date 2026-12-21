@@ -1,0 +1,67 @@
+<details style="margin-top:16px;line-height:1.6" id="verify-panel">
+  <summary style="cursor:pointer">用参考程序核验候选输入</summary>
+  <p>仅在本机沙箱运行，每组限时 1 秒、内存 128 MB。运行成功仍需核对答案。</p>
+  <label>候选输入（最多 5 组，单独一行 --- 分隔）<textarea class="textbox" id="verify-inputs" style="height:115px" placeholder="可以手填，或先获取 AI 建议"></textarea></label>
+  <label>语言<select class="select" id="verify-lang"><option value="py">Python 3</option><option value="cc">C++17</option></select></label>
+  <label>教师参考程序<textarea id="verify-code" class="textbox" style="height:150px;font-family:monospace"></textarea></label>
+  {% if pdoc %}
+  <button class="button compact" type="button" id="ref-load">读取我的程序</button>
+  <button class="button compact" type="button" id="ref-save">保存我的程序</button>
+  {% endif %}
+  <button class="button rounded" type="button" id="verify-run">运行参考程序</button>
+  <pre id="verify-result" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto"></pre>
+  <button class="button rounded" type="button" id="verify-save" disabled>已核对，下载用例 ZIP</button>
+  <button type="button" class="primary rounded button" id="verify-adopt" style="display:none">核对后直接添加测试点</button>
+  <p>支持普通数字编号的用例。自动去重并与已有答案比对，15 分钟内可确认添加。自定义配置请下载后手动导入。</p>
+  <p>解压后可在题目「测试数据」中添加文件，请检查同名文件和测试点配置。</p>
+</details>
+<script>
+function suggestInputs(inputs) {
+  const field=document.getElementById('verify-inputs');
+  if(!field.value.trim() && inputs.length) {
+    field.value=inputs.slice(0,5).join('\n---\n');
+    field.dispatchEvent(new Event('input'));
+  }
+}
+(() => {
+  const el=id=>document.getElementById(id);
+  const status=el('verify-result'),save=el('verify-save');
+  const problemId={{ pdoc.docId if pdoc else 0 }};
+  const post=data=>authorPost("{{ url('problem_verify_cases') }}",{...data,problemId});
+  const adopt=el('verify-adopt'), code=el('verify-code'), lang=el('verify-lang');
+  let rev=0, ticket='';
+  if(problemId){
+    authorTask(el('ref-save'),status,async()=>{
+      await post({action:'save',code:code.value,lang:lang.value});
+      status.textContent='已保存，仅当前教师可读取。';
+    });
+    authorTask(el('ref-load'),status,async()=>{
+      const r=await post({action:'load'});
+      if(!r.code){status.textContent='尚无已保存的程序';return;}
+      code.value=r.code;lang.value=r.lang;code.dispatchEvent(new Event('input'));
+      status.textContent='已读取参考程序。';
+    });
+    authorTask(adopt,status,async()=>{
+      if(!confirm('已确认输入合法、输出正确，添加到已保存的题目？新增测试点会改变各点权重。')){status.textContent='已取消，请重新核验。';adopt.style.display='none';return;}
+      const r=await post({action:'adopt',ticket,confirmed:true});
+      adopt.style.display='none';status.textContent='已添加 '+r.count+' 组测试数据。';
+    });
+  }
+  el('verify-panel').oninput=()=>{rev++;adopt.style.display='none';save.disabled=true;save.onclick=null;status.textContent='';};
+  authorTask(el('verify-run'),status,async()=>{
+    const current=rev;adopt.style.display='none';
+    save.disabled=true;
+    const raw=el('verify-inputs').value;
+    if(!raw.trim())throw Error('请先填写输入');
+    const inputs=raw.split(/\n---\n/).map(x=>x.endsWith('\n')?x:x+'\n');
+    const r=await post({code:code.value,lang:lang.value,inputs});
+    if(rev!==current)return;
+    ticket=r.ticket;
+    if(ticket)adopt.style.display='';
+    status.textContent='已比对 '+r.checked+' 组原数据，过滤 '+(inputs.length-r.inputs.length)+' 组重复输入。\n'+
+      r.outputs.map((x,i)=>'第 '+(i+1)+' 组输入\n'+r.inputs[i]+'输出\n'+x).join('\n');
+    save.disabled=false;
+    save.onclick=()=>downloadAuthorZip(r.zip,'candidates.zip');
+  });
+})();
+</script>

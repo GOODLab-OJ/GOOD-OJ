@@ -26,6 +26,17 @@ const argv = cac().parse();
 const ignoredLimit = `,${argv.options.ignoredLimit},`;
 
 const logger = new Logger('server');
+const publicRoutes = new Set([
+    'homepage', 'user_login', 'user_tfa', 'user_webauthn', 'user_oauth', 'user_oauth_callback',
+    'user_register', 'user_register_with_code', 'switch_language', 'set_theme', 'set_legacy',
+    'status', 'status_update', 'storage', 'constant',
+]);
+const candidateRoutes = new Set([
+    'homepage', 'user_login', 'user_logout', 'user_sudo', 'contest_main', 'contest_detail', 'contest_problemlist',
+    'contest_clarification', 'contest_file_download', 'contest_print', 'contest_print_alt',
+    'problem_detail', 'problem_submit', 'exam_draft', 'my_grades', 'problem_file_download', 'exam_records', 'record_main', 'record_detail',
+    'constant', 'storage', 'media', 'markdown', 'set_theme', 'set_legacy', 'switch_language',
+]);
 
 declare module '@hydrooj/framework' {
     export interface HandlerCommon {
@@ -162,9 +173,7 @@ export async function apply(ctx: Context) {
             translate(str: string) {
                 if (!str) return '';
                 const lang = this.user?.viewLang || this.session?.viewLang;
-                const langs = lang
-                    ? [lang, ...this.context.acceptsLanguages()]
-                    : [...this.context.acceptsLanguages(), system.get('server.language')];
+                const langs = [lang, system.get('server.language'), 'zh', ...this.context.acceptsLanguages()].filter(Boolean);
                 return cachedTranslate(str.toString(), langs);
             },
             paginate<T>(cursor: FindCursor<T>, page: number, key: string | number) {
@@ -272,6 +281,9 @@ export async function apply(ctx: Context) {
                     text: v.text,
                     name: v.name,
                 }));
+            const route = h.context._matchedRouteName;
+            if (!h.user._id && !publicRoutes.has(route)) throw new PrivilegeError(PRIV.PRIV_USER_PROFILE);
+            if (h.user.portal === 'candidate' && !candidateRoutes.has(route)) throw new NotFoundError();
             if ((!('noCheckPermView' in h) || !h.noCheckPermView) && !h.user.hasPriv(PRIV.PRIV_VIEW_ALL_DOMAIN)) h.checkPerm(PERM.PERM_VIEW);
             if (h.context.pendingError) throw h.context.pendingError;
         });

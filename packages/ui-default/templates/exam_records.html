@@ -1,0 +1,28 @@
+{% extends "layout/basic.html" %}
+{% import "components/contest.html" as contest with context %}
+{% block content %}
+<div class="row"><div class="columns">
+  <section class="section">
+    <div class="section__header"><h1 class="section__title">提交记录</h1></div>
+    {% if exams.length %}
+      <table class="data-table">
+        <thead><tr><th>考试名称</th><th>开考时间</th><th>本人提交</th></tr></thead>
+        <tbody>
+        {% for exam in exams %}
+          <tr>
+            <td><a href="{{ url('contest_detail', tid=exam.docId) }}">{{ exam.title }}</a></td>
+            <td>{{ contest.render_time(exam.beginAt) }}</td>
+            <td>{% if exam.visible %}
+              <a href="{{ url('record_main', query={tid:exam.docId, uidOrName:handler.user._id}) }}">查看记录</a>
+            {% else %}暂未开放{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {{ paginator.render(page, tpcount) }}
+    {% else %}
+      <div class="section__body typo"><p>暂无已参加的考试。<a href="{{ url('contest_main') }}">查看我的考试</a></p></div>
+    {% endif %}
+  </section>
+</div></div>
+{% endblock %}

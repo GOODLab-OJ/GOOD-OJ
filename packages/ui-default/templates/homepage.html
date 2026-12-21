@@ -1,0 +1,42 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% set teacher = handler.user.portal == 'teacher' %}
+{% set candidate = handler.user.portal == 'candidate' %}
+<div class="row"><div class="medium-10 medium-centered columns">
+  <section class="section">
+    <div class="section__header">
+      <h1 class="section__title">{{ '考试须知' if candidate else ('考试工作台' if teacher else '学生首页') }}</h1>
+    </div>
+    <div class="section__body typo">
+      <p>{{ handler.user.displayName or handler.user.uname }}，你好！</p>
+      {% if candidate %}
+        <ol>
+          <li>请核对账号、考试场次和开考时间。信息有误时，请联系监考老师。</li>
+          <li>从「我的考试」进入对应场次，阅读考试说明，确认答题时长和可用语言。</li>
+          <li>作答后请提交代码，并在「提交记录」中确认提交情况。运行测试不会代替正式提交。</li>
+          <li>遇到设备或网络故障，请及时向监考老师报告。</li>
+        </ol>
+      {% elif teacher %}
+        <p>在考试管理中查看场次、安排试题和管理考试。进入具体场次后可查看该场考试的提交情况。</p>
+      {% else %}
+        <p>在「我的考试」中查看考试安排并进入考场。已参加的考试可在「提交记录」中按场次查询。</p>
+      {% endif %}
+    </div>
+    <div class="section__body">
+      {% if handler.user.hasPerm(perm.PERM_VIEW_CONTEST) %}
+        <a class="primary rounded button" href="{{ url('contest_main') }}">{{ '考试管理' if teacher else '我的考试' }}</a>
+        {% if not teacher %}<a class="rounded button" href="{{ url('exam_records') }}">提交记录</a>{% endif %}
+      {% else %}
+        <p>当前账号没有查看考试的权限，请联系管理员。</p>
+      {% endif %}
+      {% if teacher and handler.user.hasPerm(perm.PERM_CREATE_CONTEST) %}
+        <a class="rounded button" href="{{ url('paper_main') }}">智能组卷</a>
+        <a class="rounded button" href="{{ url('contest_create') }}">创建考试</a>
+      {% endif %}
+      {% if teacher and handler.user.hasPerm(perm.PERM_VIEW_PROBLEM) %}
+        <a class="rounded button" href="{{ url('problem_main') }}">题库管理</a>
+      {% endif %}
+    </div>
+  </section>
+</div></div>
+{% endblock %}

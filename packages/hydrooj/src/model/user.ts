@@ -94,12 +94,14 @@ export class User {
         this.regat = udoc.regat;
         this.loginat = udoc.loginat;
         this.perm = dudoc.perm || 0n; // This is a fallback for unknown user
-        if (this.uname !== 'root' || this.priv !== PRIV.PRIV_ALL) {
-            this.perm &= ~PERM.PERM_VIEW_PROBLEM;
-            this.perm &= ~PERM.PERM_VIEW_RECORD;
-        }
         this.scope = typeof scope === 'string' ? BigInt(scope) : scope;
         this.role = dudoc.role || 'default';
+        // Legacy student roles can include jury permissions. Limit HTTP and live record access alike.
+        if (this.portal === 'student' || this.portal === 'candidate') {
+            this.perm &= ~(PERM.PERM_READ_PROBLEM_DATA | PERM.PERM_READ_RECORD_CODE | PERM.PERM_READ_RECORD_CODE_ACCEPT
+                | PERM.PERM_REJUDGE | PERM.PERM_REJUDGE_PROBLEM | PERM.PERM_VIEW_RECORD
+                | PERM.PERM_VIEW_CONTEST_HIDDEN_SCOREBOARD | PERM.PERM_VIEW_PROBLEM_HIDDEN | PERM.PERM_VIEW_HIDDEN_CONTEST);
+        }
         this.domains = udoc.domains || [];
         this.tfa = !!udoc.tfa;
         this.authn = !!udoc.authenticators?.length;
@@ -129,6 +131,14 @@ export class User {
         return (typeof arg1 === 'boolean' && arg1)
             ? doc.owner === this._id
             : doc.owner === this._id || (doc.maintainer || []).includes(this._id);
+    }
+
+    get portal() {
+        if (!this._id) return 'guest';
+        if (this.role === 'candidate') return 'candidate';
+        if (this.role === 'teacher' || this.role === 'root' || this.hasPriv(PRIV.PRIV_EDIT_SYSTEM)
+            || this.hasPerm(PERM.PERM_EDIT_DOMAIN, PERM.PERM_CREATE_CONTEST, PERM.PERM_EDIT_CONTEST)) return 'teacher';
+        return 'student';
     }
 
     hasPerm(...perms: bigint[]) {

@@ -67,3 +67,10 @@ __*
 
 packages/*/public/assets
 node_modules.*
+
+# Local AI credentials and environment overrides
+ai.env
+ai.env.*
+.env
+.env.*
+!.env.example

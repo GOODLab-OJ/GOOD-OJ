@@ -13,7 +13,7 @@ import parser from '@hydrooj/utils/lib/search';
 import { randomstring, sortFiles, streamToBuffer } from '@hydrooj/utils/lib/utils';
 import type { Context } from '../context';
 import {
-    BadRequestError, ContestNotAttendedError, ContestNotEndedError, ContestNotFoundError, ContestNotLiveError,
+    BadRequestError, ForbiddenError, ContestNotAttendedError, ContestNotEndedError, ContestNotFoundError, ContestNotLiveError,
     FileLimitExceededError, FileTooLargeError, HackFailedError, NoProblemError, NotFoundError,
     PermissionError, ProblemAlreadyExistError, ProblemAlreadyUsedByContestError, ProblemConfigError,
     ProblemIsReferencedError, ProblemNotAllowCopyError, ProblemNotAllowLanguageError, ProblemNotAllowPretestError,
@@ -26,6 +26,7 @@ import { normalizeStatements, parseSubmittedStatements } from '../lib/content';
 import { PERM, PRIV, STATUS } from '../model/builtin';
 import * as contest from '../model/contest';
 import domain from '../model/domain';
+import { answerKey, answers, saveAnswer, submitted } from '../model/examAnswer';
 import * as oplog from '../model/oplog';
 import problem from '../model/problem';
 import record from '../model/record';
@@ -42,7 +43,7 @@ import { ContestDetailBaseHandler } from './contest';
 export const parseCategory = (value: string) => value.replace(/，/g, ',').split(',').map((e) => e.trim());
 
 function buildQuery(udoc: User) {
-    const q: Filter<ProblemDoc> = {};
+    const q: Filter<ProblemDoc> = { examSnapshot: { $exists: false } };
     if (!udoc.hasPerm(PERM.PERM_VIEW_PROBLEM_HIDDEN)) {
         q.$or = [
             { hidden: false },
@@ -301,6 +302,7 @@ export class ProblemDetailHandler extends ContestDetailBaseHandler {
     @route('pid', Types.ProblemId, true)
     @query('tid', Types.ObjectId, true)
     async _prepare(domainId: string, pid: number | string, tid?: ObjectId) {
+        if (!tid) this.checkPerm(PERM.PERM_VIEW_PROBLEM);
         this.pdoc = await problem.get(domainId, pid);
         if (!this.pdoc) throw new ProblemNotFoundError(domainId, pid);
         if (tid) {
@@ -473,6 +475,32 @@ export class ProblemDetailHandler extends ContestDetailBaseHandler {
     }
 }
 
+class ExamDraftHandler extends ProblemDetailHandler {
+    async post() {
+        if (this.request.body.operation || !this.tdoc || !contest.isOngoing(this.tdoc, this.tsdoc)) throw new ForbiddenError();
+        const t = this.tdoc;
+        if (!t?.autoSubmit || !this.tsdoc?.attend || !this.tsdoc.startAt) throw new ForbiddenError();
+        const { lang, code, revision, load } = this.request.body;
+        const pid = this.pdoc.docId;
+        const uid = this.user._id;
+        if (load === true) {
+            const draft = await answers.findOne(answerKey(t, uid, pid));
+            this.response.body = { revision: draft?.revision || 0, code: draft?.code, lang: draft?.lang, saved: draft?.saved };
+            return;
+        }
+        await this.limitRate('exam_save', 60, 120, '{{user}}');
+        const cfg = this.pdoc.config;
+        if (typeof lang !== 'string' || typeof cfg !== 'object' || !cfg.langs?.includes(lang)
+            || !setting.langs[lang] || setting.langs[lang].disabled || setting.langs[lang].isBinary) {
+            throw new ProblemNotAllowLanguageError();
+        }
+        if (typeof code !== 'string' || Buffer.byteLength(code) > (system.get('limit.codelength') || 128 * 1024)) {
+            throw new ValidationError('code');
+        }
+        this.response.body = await saveAnswer(t, uid, pid, lang, code.replace(/\r\n/g, '\n'), revision);
+    }
+}
+
 export class ProblemSubmitHandler extends ProblemDetailHandler {
     @param('tid', Types.ObjectId, true)
     async prepare(domainId: string, tid?: ObjectId) {
@@ -498,6 +526,7 @@ export class ProblemSubmitHandler extends ProblemDetailHandler {
     @param('input', Types.ArrayOf(Types.String, true), true)
     @param('tid', Types.ObjectId, true)
     async post(domainId: string, lang: string, code: string, pretest = false, input: string[] = [], tid?: ObjectId) {
+        const received = new Date();
         const config = this.pdoc.config;
         if (typeof config === 'string' || config === null) throw new ProblemConfigError();
         if (['submit_answer', 'objective'].includes(config.type)) {
@@ -546,6 +575,7 @@ export class ProblemSubmitHandler extends ProblemDetailHandler {
                 problem.inc(domainId, this.pdoc.docId, 'nSubmit', 1),
                 domain.incUserInDomain(domainId, this.user._id, 'nSubmit'),
                 tid && contest.updateStatus(domainId, tid, this.user._id, rid, this.pdoc.docId),
+                tid && this.tdoc?.autoSubmit && submitted(this.tdoc, this.user._id, this.pdoc.docId, code, lang, received),
             ]);
         }
         if (tid && !pretest && !contest.canShowSelfRecord.call(this, this.tdoc)) {
@@ -1099,6 +1129,7 @@ export async function apply(ctx: Context) {
     ctx.Route('problem_main', '/p', ProblemMainHandler, PERM.PERM_VIEW_PROBLEM);
     ctx.Route('problem_random', '/problem/random', ProblemRandomHandler, PERM.PERM_VIEW_PROBLEM);
     ctx.Route('problem_detail', '/p/:pid', ProblemDetailHandler);
+    ctx.Route('exam_draft', '/p/:pid/exam-draft', ExamDraftHandler, PERM.PERM_SUBMIT_PROBLEM);
     ctx.Route('problem_submit', '/p/:pid/submit', ProblemSubmitHandler, PERM.PERM_SUBMIT_PROBLEM);
     ctx.Route('problem_hack', '/p/:pid/hack/:rid', ProblemHackHandler, PERM.PERM_SUBMIT_PROBLEM);
     ctx.Route('problem_edit', '/p/:pid/edit', ProblemEditHandler);

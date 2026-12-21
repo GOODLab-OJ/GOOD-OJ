@@ -131,6 +131,7 @@ export default class RecordModel {
         lang: string, code: string, addTask: boolean,
         args: {
             contest?: ObjectId;
+            submissionId?: ObjectId;
             input?: string[];
             files?: Record<string, string>;
             hackTarget?: ObjectId;
@@ -140,7 +141,7 @@ export default class RecordModel {
     ) {
         const data: RecordDoc = {
             status: STATUS.STATUS_WAITING,
-            _id: new ObjectId(),
+            _id: args.submissionId || new ObjectId(),
             uid,
             code,
             lang,

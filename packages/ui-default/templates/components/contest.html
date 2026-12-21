@@ -10,3 +10,6 @@
 {% macro render_clarification_subject(tdoc, pdict, subject) %}
 {% if subject == 0 %}{{ _('General Issue') }}{% elif subject == -1 %}{{ _('Technical Issue') }}{% else %}{{ utils.getAlphabeticId(tdoc.pids.indexOf(subject)) }}. {{ pdict[subject].title }}{% endif %}
 {% endmacro %}
+{% macro render_exam_duration(tdoc) -%}
+{% if tdoc.paperId %}{{ ((tdoc.endAt.getTime() - tdoc.beginAt.getTime()) / 60000)|round }} 分钟{% else %}{{ render_duration(tdoc) }} {{ _('hour(s)') }}{% endif %}
+{%- endmacro %}
