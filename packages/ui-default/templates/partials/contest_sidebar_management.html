@@ -19,6 +19,11 @@
       </a></li>{% else %}
       <li class="menu__item"><a class="menu__link" href="{{ url('paper_main') }}">我的试卷 · 第 {{ tdoc.paperVersion }} 版</a></li>
       {% endif %}
+      {% if tdoc.aiReview and tdoc.aiReview.enabled and (handler.user.own(tdoc) or handler.user.hasPerm(perm.PERM_EDIT_DOMAIN)) %}
+      <li class="menu__item"><a class="menu__link" href="{{ url('contest_review', tid=tdoc.docId) }}">
+        <span class="icon icon-flag"></span> AI 辅助判题
+      </a></li>
+      {% endif %}
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_user', tid=tdoc.docId) }}">
         <span class="icon icon-user"></span> {{ _('Attendee Manage') }}
       </a></li>

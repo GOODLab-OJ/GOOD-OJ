@@ -98,6 +98,16 @@
       <li class="menu__item"><a class="menu__link" href="{{ url('contest_manage', tid=tdoc.docId) }}">
         <span class="icon icon-settings"></span> {{ _('Contest Management') }}
       </a></li>
+      {% if tdoc.aiReview and tdoc.aiReview.enabled %}
+      <li class="menu__item"><a class="menu__link" href="{{ url('contest_review', tid=tdoc.docId) }}">
+        <span class="icon icon-flag"></span> AI 辅助判题
+      </a></li>
+      {% endif %}
+    {% endif %}
+    {% if handler.user.portal == 'teacher' %}
+      <li class="menu__item"><a class="menu__link" href="{{ url('review_tasks') }}">
+        <span class="icon icon-flag"></span> 我的阅卷
+      </a></li>
     {% endif %}
         {% if handler.user.hasPerm(perm.PERM_VIEW_RECORD) and (handler.user.own(tdoc) or handler.user.hasPriv(PRIV.PRIV_READ_RECORD_CODE) or handler.user.hasPerm(perm.PERM_READ_RECORD_CODE)) %}
       {% if model.contest.canShowRecord.call(handler, tdoc, true) %}

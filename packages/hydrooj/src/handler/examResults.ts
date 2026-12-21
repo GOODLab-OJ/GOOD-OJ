@@ -1,6 +1,8 @@
 import { ObjectId } from 'mongodb';
 import { Context } from '../context';
 import { ForbiddenError } from '../error';
+import { confirmedMark, round2 } from '../lib/aiReview';
+import { loadFinalOverlay } from '../lib/finalScore';
 import { requireInput } from '../lib/authoring';
 import { PERM } from '../model/builtin';
 import * as contest from '../model/contest';
@@ -46,13 +48,22 @@ class ReleaseHandler extends ContestDetailBaseHandler {
             requireInput(!open.drafts && !open.judging, '存在未交卷、正在判题或异常记录，请稍后再试');
             await contest.recalcStatus(domainId, tid);
             const participants = await contest.getMultiStatus(domainId, { docId: tid, attend: 1 }).toArray();
+            const overlay = t.aiReview?.enabled ? await loadFinalOverlay(domainId, tid) : {};
             const publishedAt = new Date();
             const rows = participants.map((s) => {
-                const marks = t.pids.map((pid) => (s.detail?.[pid]?.score || 0) * (t.score?.[pid] || 100) / 100);
+                let adjustment = 0;
+                const marks = t.pids.map((pid) => {
+                    const reviewed = confirmedMark(s, pid, overlay);
+                    if (reviewed) {
+                        adjustment += reviewed.adjustment;
+                        return reviewed.finalPoints;
+                    }
+                    return (s.detail?.[pid]?.score || 0) * (t.score?.[pid] || 100) / 100;
+                });
                 return {
                     domainId, tid, uid: s.uid, title: t.title, publishedAt, by: this.user._id,
                     marks, total: t.pids.reduce((v, pid) => v + (t.score?.[pid] || 100), 0),
-                    score: marks.reduce((v, n) => v + n, 0),
+                    score: t.aiReview?.enabled ? round2((s.score || 0) + round2(adjustment)) : marks.reduce((v, n) => v + n, 0),
                 };
             });
             requireInput(rows.length, '无已参加考试的考生');

@@ -17,9 +17,11 @@ import {
     ValidationError,
 } from '../error';
 import { ContestStatusDoc, FileInfo, ScoreboardConfig, Tdoc } from '../interface';
+import { assertAiReviewRule, normalizeAiReviewSettings } from '../lib/aiReview';
 import { PERM, PRIV, STATUS } from '../model/builtin';
 import { answers, closeAnswers, pending } from '../model/examAnswer';
 import * as contest from '../model/contest';
+import * as aiReview from '../model/aiReview';
 import message from '../model/message';
 import * as oplog from '../model/oplog';
 import problem from '../model/problem';
@@ -458,6 +460,12 @@ export class ContestEditHandler extends Handler {
     ) {
         if (this.tdoc?.paperId) throw new ValidationError('tid', null, '已发布试卷不可编辑，请从我的试卷中复用');
         if (!Object.keys(contest.RULES).includes(rule) || contest.RULES[rule].hidden) throw new ValidationError('rule');
+        const body = this.request.body;
+        const review = String(body.aiReviewForm) === '1' ? normalizeAiReviewSettings({
+            enabled: body.aiReviewEnabled ?? false, externalConsent: body.aiReviewConsent ?? false,
+            scope: body.aiReviewScope, strictness: body.aiReviewStrictness, conversionPercent: body.aiReviewConversion,
+        }, this.tdoc?.aiReview, this.user._id) : undefined;
+        if (review) assertAiReviewRule(rule, review);
         if (autoHide) this.checkPerm(PERM.PERM_EDIT_PROBLEM);
         const pids = _pids.replace(/，/g, ',').split(',').map((i) => +i).filter((i) => i);
         const beginAtMoment = moment.tz(`${beginAtDate} ${beginAtTime}`, this.user.timeZone);
@@ -499,6 +507,7 @@ export class ContestEditHandler extends Handler {
         await contest.edit(domainId, tid, {
             assign, _code, autoHide, lockAt, maintainer, allowViewCode, allowPrint, keepScoreboardHidden, langs,
         });
+        if (review) await aiReview.saveAiReviewSettings(domainId, tid, review, this.user._id);
         this.response.body = { tid };
         this.response.redirect = this.url('contest_detail', { tid });
     }

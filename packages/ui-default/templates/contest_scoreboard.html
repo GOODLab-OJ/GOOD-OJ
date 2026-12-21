@@ -11,6 +11,9 @@
 <div class="row"><div class="columns"><section class="section"><div class="section__body">
   <h2 class="section__title">成绩复核 · {{ '已发布' if tdoc.publishedAt else '未发布' }}</h2>
   <p style="margin:12px 0">待处理草稿 {{ releaseState.drafts }} 份（失败 {{ releaseState.failed }} 份） · 判题中或异常 {{ releaseState.judging }} 份。发布后每名考生只能查看本人成绩。</p>
+  {% if tdoc.aiReview and tdoc.aiReview.enabled %}
+  <p>请先<a href="{{ url('contest_review', tid=tdoc.docId) }}">复核 AI 辅助判题</a>。未确认的答卷按机器分发布。后续改分后需重新发布，学生才能看到更新。</p>
+  {% endif %}
   {% if not releaseState.drafts and not releaseState.judging %}
   <button id="release" class="primary rounded button">{{ '重新发布' if tdoc.publishedAt else '复核并发布成绩' }}</button>
   {% endif %}
@@ -65,6 +68,11 @@ for (const action of ['release','withdraw','retry']) {
         </select>
       </div>
     </div>
+    {% if tdoc.aiReview and tdoc.aiReview.enabled %}
+    <div class="section__body">
+      <p class="supplementary">本场启用了 AI 辅助判题：<b>最终分 = 初始分 + 经阅卷老师确认的过程调整</b>；未确认的答卷仍按初始分计，过程调整不改变原始评测记录。</p>
+    </div>
+    {% endif %}
     {% include "partials/scoreboard.html" %}
   </div>
 </div></div>

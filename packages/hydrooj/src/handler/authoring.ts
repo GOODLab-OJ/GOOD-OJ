@@ -10,6 +10,8 @@ import {
     aiConfig, ask, assemble, band, Choice, excerpt, levels, paperSchema, planSchema, priorities, requireInput, reviewSchema,
     shortlist, Slot, unpackPlan, validateSlots, verifyRecommendations,
 } from '../lib/authoring';
+import { normalizeAiReviewSettings } from '../lib/aiReview';
+import { syncReviewSchedule } from '../model/aiReview';
 import { adopt, checks, keyOf, readCases, references, verify } from '../model/authorCases';
 import db from '../service/db';
 import { PERM } from '../model/builtin';
@@ -195,6 +197,11 @@ class PaperHandler extends TeacherHandler {
         const beginAt = start ? new Date(start) : new Date();
         requireInput(Number.isFinite(+beginAt) && +beginAt >= Date.now() - 60000, '请检查开始时间');
 
+        const review = this.request.body.aiReview;
+        const aiReview = review?.enabled === true ? normalizeAiReviewSettings({
+            enabled: true, externalConsent: review.externalConsent === true, scope: review.scope,
+            strictness: review.strictness, conversionPercent: review.conversionPercent,
+        }, undefined, owner) : undefined;
         const score = Object.fromEntries(ids.map((id, i) => [id, slots[i].score]));
         const health = await fetch('http://127.0.0.1:5050/version', { signal: AbortSignal.timeout(3000) }).catch(() => null);
         requireInput(health?.ok, '沙箱不可用，请检查判题服务');
@@ -211,9 +218,10 @@ class PaperHandler extends TeacherHandler {
             return await contest.add(domainId, title.trim(), content, owner, 'ioi', begin, end, copies, false, {
                 score: Object.fromEntries(copies.map((pid, i) => [pid, slots[i].score])),
                 assign, allowViewCode: false, keepScoreboardHidden: true, autoHide: false,
-                autoSubmit, paperId: paper._id, paperVersion: paper.version, scenario: paper.scenario,
+                ...(aiReview && { aiReview }), autoSubmit, paperId: paper._id, paperVersion: paper.version, scenario: paper.scenario,
             });
         });
+        if (aiReview) await syncReviewSchedule(domainId, tid);
         this.response.body = { tid, url: this.url('contest_detail', { tid }) };
     }
 }

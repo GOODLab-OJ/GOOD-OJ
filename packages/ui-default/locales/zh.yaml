@@ -1156,3 +1156,5 @@ problem_review: AI 题目检查
 
 my_grades: 我的成绩
 exam_release: 发布成绩
+review_tasks: 我的阅卷
+contest_review: AI 辅助判题

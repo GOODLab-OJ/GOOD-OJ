@@ -1,0 +1,339 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{{ set(UiContext, 'tdoc', tdoc) }}
+<style>
+  #ai-review-app .section__header { align-items: center; }
+  #ai-review-app .section__body { line-height: 1.8; }
+  #ai-review-app .ai-review-summary { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 16px; font-weight: 600; margin: 4px 0 14px; line-height: 1.7; }
+  #ai-review-app .ai-review-summary .stat { white-space: nowrap; }
+  #ai-review-app .ai-review-description { margin: 0 0 10px; line-height: 1.8; max-width: 1100px; }
+  #ai-review-app .ai-review-rule { margin: 0 0 12px; font-size: 14px; line-height: 1.8; }
+  #ai-review-app .ai-review-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 16px 0 12px; }
+  #ai-review-app .ai-review-actions .button { margin: 0; }
+  #ai-review-app [hidden] { display: none !important; }
+  #ai-review-app .ai-review-filters { display: flex; gap: 10px 20px; flex-wrap: wrap; align-items: center; margin: 12px 0 14px; }
+  #ai-review-app .ai-review-filters label { white-space: nowrap; display: flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
+  #ai-review-app .ai-review-filters .select { min-width: 120px; margin: 0; }
+  #ai-review-app #ai-review-message { min-height: 26px; line-height: 1.7; margin: 10px 0; }
+  #ai-review-app .data-table th, #ai-review-app .data-table td { padding: 12px 8px; vertical-align: middle; }
+  #ai-review-app .data-table th { white-space: nowrap; }
+  #ai-review-app .ai-p-cell { min-width: 220px; }
+  #ai-review-app .ai-p-suggest { line-height: 1.7; margin-bottom: 6px; }
+  #ai-review-app .ai-p-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  #ai-review-app .ai-p-row .textbox { width: 76px; min-width: 76px; margin: 0; }
+  #ai-review-app .ai-p-estimate { color: #6b7280; font-size: 12px; line-height: 1.6; margin-top: 4px; }
+  #ai-review-app .ai-reason-cell { min-width: 220px; line-height: 1.7; white-space: normal; word-break: break-word; }
+  #ai-review-app .ai-status-cell { white-space: nowrap; line-height: 1.6; }
+  #ai-review-app .ai-op-cell { min-width: 148px; }
+  #ai-review-app .ai-op-buttons { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  #ai-review-app .ai-op-buttons .button { margin: 0; white-space: nowrap; text-align: center; }
+  #ai-review-app .ai-detail { padding: 16px 18px !important; line-height: 1.8; background: #f6f8fa; }
+  #ai-review-app .ai-detail p { margin: 6px 0; }
+  #ai-review-app .ai-detail pre { line-height: 1.65 !important; border-radius: 6px; }
+  #ai-review-app .data-table { table-layout: fixed; width: 100%; min-width: 1120px; border-collapse: separate; border-spacing: 0 12px; }
+  #ai-review-app .data-table tbody tr[data-id] td { background: #fff; border-top: 1px solid #c7d5ce; border-bottom: 1px solid #c7d5ce; vertical-align: middle; }
+  #ai-review-app .data-table tbody tr[data-id] td:first-child { border-left: 1px solid #c7d5ce; border-radius: 10px 0 0 10px; }
+  #ai-review-app .data-table tbody tr[data-id] td:last-child { border-right: 1px solid #c7d5ce; border-radius: 0 10px 10px 0; }
+  #ai-review-app .data-table tbody tr.ai-detail-row:not([hidden]) td { background: #f6f8fa; border: 1px solid #c7d5ce; border-radius: 10px; padding: 18px 20px !important; white-space: normal !important; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; text-overflow: clip !important; }
+  #ai-review-app .ai-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+  #ai-review-app .ai-detail-card { background: #fff; border: 1px solid #d4dfd9; border-radius: 8px; padding: 12px 14px; line-height: 1.8; min-width: 0; }
+  #ai-review-app .ai-detail-wide { grid-column: 1 / -1; }
+  #ai-review-app .ai-detail-label { font-weight: 700; color: #334155; font-size: 13px; margin-bottom: 4px; }
+  #ai-review-app .ai-detail-value { white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.8; }
+  #ai-review-app .ai-detail-kv { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  #ai-review-app .ai-detail-section-title { font-weight: 700; margin: 14px 0 6px; }
+</style>
+<div class="row">
+  <div class="medium-12 columns">
+    <div class="section" id="ai-review-app"
+         data-list-url="{{ url('contest_review_list', tid=tdoc.docId) }}"
+         data-confirm-url="{{ url('contest_review_confirm', tid=tdoc.docId) }}"
+         data-retry-url="{{ url('contest_review_retry', tid=tdoc.docId) }}"
+         data-rubric-url="{{ url('contest_review_rubric', tid=tdoc.docId) }}"
+         data-item-base="{{ url('contest_review_item', tid=tdoc.docId, reviewId='__ID__') }}"
+         data-assignees-url="{{ url('contest_review_assignees', tid=tdoc.docId) }}"
+         data-audit-url="{{ url('contest_review_audit', tid=tdoc.docId) }}"
+         data-scoreboard-url="{{ url('contest_scoreboard', tid=tdoc.docId) }}"
+         data-conversion="{{ tdoc.aiReview.conversionPercent if tdoc.aiReview else 30 }}"
+         data-strictness="{{ tdoc.aiReview.strictness if tdoc.aiReview else 'moderate' }}"
+         data-can-export="{{ 'true' if canExportGrades else 'false' }}"
+         data-can-manage="{{ 'true' if canManageAssignees else 'false' }}"
+         data-pids="{{ tdoc.pids|join(',') }}">
+      <div class="section__header">
+        <h1 class="section__title">AI 辅助判题 · {{ tdoc.title }}</h1>
+        <div class="section__tools">
+          <a class="button" href="{{ url('contest_manage', tid=tdoc.docId) }}">返回考试管理</a>
+          {% if canExportGrades %}
+          <a class="button" href="{{ url('contest_scoreboard', tid=tdoc.docId) }}">成绩表</a>
+          <a class="button" href="{{ url('contest_review_audit', tid=tdoc.docId) }}?format=csv">导出改分记录</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="section__body">
+        <div class="ai-review-summary" id="ai-review-summary">正在加载…</div>
+        <p class="supplementary ai-review-description">AI 只给方法、覆盖上限 c 和建议 p；给分尺度会写进发给外部 AI 的评分提示词，影响它对 p 的建议。阅卷老师敲定 p 后，后端按 Δ = 题目满分 × max(0, c − a) × k × p 计算；未确认前成绩表继续使用初始分。</p>
+        <p class="supplementary ai-review-rule" id="ai-review-rule-note">折算率 k：<b id="ai-review-k"></b>　给分尺度：<b id="ai-review-strictness"></b></p>
+        <div class="ai-review-actions">
+          <button class="button rounded" data-state="suggested" id="tab-suggested">建议补分 <span id="count-suggested"></span></button>
+          <button class="button rounded" data-state="adopted" id="tab-adopted">已采纳 <span id="count-adopted"></span></button>
+          <button class="button rounded" data-state="kept" id="tab-kept">保留初始分 <span id="count-kept"></span></button>
+          <button class="button rounded" data-state="failed">分析失败 <span id="count-failed"></span></button>
+          <button class="button rounded" data-state="pending">处理中 <span id="count-processing"></span></button>
+          <button class="button rounded" data-state="unreviewed" id="tab-unreviewed">未批改 <span id="count-unreviewed"></span></button>
+          <button class="button rounded" id="open-rubric">查看本卷评分依据</button>
+          {% if canManageAssignees %}<button class="button rounded" id="open-assignees">阅卷分配</button>{% endif %}
+        </div>
+        <div class="ai-review-filters">
+          <label>题号 <select class="select" id="filter-pid"><option value="">全部</option>{% for pid in tdoc.pids %}<option value="{{ pid }}">#{{ pid }}</option>{% endfor %}</select></label>
+          <label>错误类型 <select class="select" id="filter-error"><option value="">全部</option>
+            <option value="compile_error">编译错误</option><option value="wrong_answer_logic">思路/逻辑错误</option>
+            <option value="boundary_condition">边界条件</option><option value="io_format">输入输出格式</option>
+            <option value="complexity">复杂度过高</option><option value="runtime_error">运行错误</option>
+            <option value="partial_implementation">实现不完整</option><option value="other">其他</option>
+            <option value="uncertain">无法确定</option></select></label>
+          <button class="button rounded" id="apply-filter">筛选</button>
+        </div>
+        <div id="ai-review-message" role="status" style="white-space:pre-wrap;color:#34778b;margin:8px 0"></div>
+        <div style="overflow:auto">
+          <table class="data-table" id="ai-review-table">
+            <colgroup>
+              <col style="width:40px"><col style="width:80px"><col style="width:55px"><col style="width:110px">
+              <col style="width:230px"><col><col style="width:125px"><col style="width:150px">
+            </colgroup>
+            <thead><tr>
+              <th><input type="checkbox" id="check-all"></th><th>考生编号</th><th>题号</th>
+              <th>初始分</th><th>AI 建议 p / 预计分</th><th>原因</th><th>状态</th><th>操作</th>
+            </tr></thead>
+            <tbody id="ai-review-tbody"><tr><td colspan="8">正在加载…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="ai-review-actions" id="bulk-toolbar">
+          <button class="primary button rounded" id="bulk-accept" hidden>采纳勾选建议</button>
+          <button class="button rounded" id="bulk-keep" hidden>勾选项保留初始分</button>
+          <button class="button rounded" id="bulk-undo" hidden>撤销勾选题目</button>
+          <button class="button rounded" id="bulk-retry" hidden>重试失败项</button>
+          <span class="supplementary" id="selection-count"></span>
+        </div>
+        <div id="rubric-panel" hidden>
+          <hr><h2>本卷评分依据（AI 生成参考，最终分数由阅卷老师敲定）</h2>
+          <div id="rubric-content"></div>
+        </div>
+        <div id="assignees-panel" hidden>
+          <hr><h2>阅卷分配</h2>
+          <p class="supplementary">阅卷老师必须是本域 teacher 账号；负责人默认拥有全部题。指定后，该老师可从“我的阅卷”进入，只能看分配题并敲定 p，不能导出全场实名成绩。</p>
+          <div id="assignees-list"></div>
+          <div class="row" style="margin-top:12px">
+            <div class="columns medium-3"><label>教师 UID <input class="textbox" id="assignee-uid" type="number" min="1"></label></div>
+            <div class="columns medium-6"><label>分配题号（逗号分隔）<input class="textbox" id="assignee-pids" value="{{ tdoc.pids|join(',') }}"></label></div>
+            <div class="columns medium-3"><label>&nbsp;<button class="button rounded" id="save-assignee">保存分配</button></label></div>
+          </div>
+          <div id="assignee-message" role="status"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const app = document.getElementById('ai-review-app');
+  if (!app) return;
+  const $ = (id) => document.getElementById(id);
+  const state = { tab: 'unreviewed', pid: '', errorType: '', page: 1, items: [], detailId: null, k: Number(app.dataset.conversion) / 100 };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = (v) => v == null ? '—' : (Number.isInteger(Number(v)) ? String(v) : Number(v).toFixed(2));
+  async function api(url, opts) {
+    const res = await fetch(url, Object.assign({ headers: { Accept: 'application/json', 'Content-Type': 'application/json' } }, opts || {}));
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.error) {
+      const err = data && data.error ? (data.error.params && data.error.params[2]) || data.error.message : ('请求失败 HTTP ' + res.status);
+      throw new Error(err || '请求失败');
+    }
+    return data;
+  }
+  function message(txt) { $('ai-review-message').textContent = txt || ''; }
+  function selectedIds() { return Array.from(document.querySelectorAll('.ai-item-check:checked')).map((x) => x.value); }
+  function refreshSelection() { $('selection-count').textContent = selectedIds().length ? ('已选 ' + selectedIds().length + ' 项') : ''; }
+  function previewFinal(it, pPercent) {
+    if (!it.analysis) return null;
+    const F = Number(it.fullScore), a = Number(it.actualCoverage || 0), c = Number(it.analysis.coverageCeilingPercent) / 100;
+    const d = Math.round(F * Math.max(0, c - a) * state.k * (pPercent / 100) * 100) / 100;
+    return Math.min(F, Math.round((Number(it.machineScore) + d) * 100) / 100);
+  }
+  function itemRow(it) {
+    const accepted = it.decision === 'accept' || it.decision === 'set-p';
+    const kept = it.decision === 'keep';
+    const p = it.finalPPercent != null ? it.finalPPercent : (it.suggestedP != null ? it.suggestedP : '');
+    let status = it.state;
+    if (it.state === 'analyzed') status = kept ? '已保留初始分' : accepted ? '已确认 p=' + it.finalPPercent + '%' : '待敲定 p';
+    if (it.state === 'failed') status = '失败：' + (it.lastError && it.lastError.code || '');
+    const deltaText = it.analysis ? ('建议 p=' + it.suggestedP + '%，预计 Δ=' + fmt(it.previewDelta)) : '';
+    return '<tr data-id="' + esc(it.id) + '">'
+      + '<td><input type="checkbox" class="ai-item-check" value="' + esc(it.id) + '"></td>'
+      + '<td>' + esc(it.candidateNo) + '</td><td>#' + esc(it.pid) + '</td>'
+      + '<td>' + fmt(it.machineScore) + ' / ' + fmt(it.fullScore) + '</td>'
+      + '<td class="ai-p-cell">' + (it.analysis ? '<div class="ai-p-suggest">' + esc(deltaText) + '</div><div class="ai-p-row"><input type="number" class="textbox ai-p-input" min="0" max="100" step="1" value="' + esc(p) + '"><span>%</span></div><div class="ai-p-estimate">按此 p 预计最终 ' + esc(fmt(previewFinal(it, Number(p || 0)))) + '</div>' : '—') + '</td>'
+      + '<td class="ai-reason-cell">' + esc(it.analysis ? it.analysis.reason : (it.lastError ? it.lastError.message : '')) + '</td>'
+      + '<td class="ai-status-cell">' + esc(status) + '</td>'
+      + '<td class="ai-op-cell">' + (it.state === 'analyzed' ? '<div class="ai-op-buttons"><button class="button compact ai-view-btn">查看代码</button><button class="button compact ai-set-p-btn">按我的 p 计算</button></div>' : (it.state === 'failed' ? '可勾选后重试' : '') ) + '</td>'
+      + '</tr><tr class="ai-detail-row" data-detail-for="' + esc(it.id) + '" hidden><td colspan="8" class="ai-detail"></td></tr>';
+  }
+  async function loadList() {
+    message('');
+    const params = new URLSearchParams({ state: state.tab, page: String(state.page), limit: '100' });
+    if (state.pid) params.set('pid', state.pid);
+    if (state.errorType) params.set('errorType', state.errorType);
+    const r = await api(app.dataset.listUrl + '?' + params);
+    state.items = r.items;
+    state.k = Number(r.tdoc.aiReview && r.tdoc.aiReview.conversionPercent || 30) / 100;
+    $('ai-review-k').textContent = (state.k * 100) + '%';
+    $('ai-review-strictness').textContent = ({ lenient: '宽松', moderate: '适中', strict: '严格' })[r.tdoc.aiReview?.strictness] || '适中';
+    const s = r.summary || {};
+    $('ai-review-summary').innerHTML = '<span class="stat">本场 ' + (s.total || 0) + ' 份单题答卷</span>'
+      + '<span class="stat">未批改 ' + (s.unreviewed || 0) + '</span>'
+      + '<span class="stat">已采纳 ' + (s.adopted || 0) + '</span>'
+      + '<span class="stat">保留初始分 ' + (s.kept || 0) + '</span>'
+      + '<span class="stat">分析失败 ' + (s.failed || 0) + '</span>'
+      + (s.processing ? '<span class="stat">处理中 ' + s.processing + '</span>' : '')
+      + (s.skipped ? '<span class="stat" title="满分、未提交、空白代码、取消，或不在本次分析范围">无需复核 ' + s.skipped + '</span>' : '');
+    $('count-suggested').textContent = s.suggested || 0;
+    $('count-adopted').textContent = s.adopted || 0;
+    $('count-kept').textContent = s.kept || 0;
+    $('count-failed').textContent = s.failed || 0;
+    $('count-processing').textContent = s.processing || 0;
+    $('count-unreviewed').textContent = s.unreviewed || 0;
+    syncToolbar();
+    $('ai-review-tbody').innerHTML = r.items.length ? r.items.map(itemRow).join('') : '<tr><td colspan="8">没有符合条件的答卷</td></tr>';
+    refreshSelection();
+    document.querySelectorAll('.ai-view-btn').forEach((b) => b.onclick = () => showDetail(b.closest('tr').dataset.id));
+    document.querySelectorAll('.ai-set-p-btn').forEach((b) => b.onclick = () => setP(b.closest('tr').dataset.id));
+  }
+  async function showDetail(id) {
+    const drow = document.querySelector('.ai-detail-row[data-detail-for="' + id + '"]');
+    const cell = drow.querySelector('.ai-detail');
+    drow.hidden = !drow.hidden;
+    if (drow.hidden) return;
+    cell.textContent = '加载中…';
+    try {
+      const url = app.dataset.itemBase.replace('__ID__', encodeURIComponent(id));
+      const r = await api(url);
+      const it = r.item, an = it.analysis;
+      let html = '';
+      if (an) {
+        const aPct = (100 * Number(it.actualCoverage || 0)).toFixed(2);
+        html += '<div class="ai-detail-grid">'
+          + '<div class="ai-detail-card"><div class="ai-detail-label">所用方法</div><div class="ai-detail-value">' + esc(an.method) + '</div></div>'
+          + '<div class="ai-detail-card"><div class="ai-detail-label">关键数据</div><div class="ai-detail-value ai-detail-kv">'
+            + '<span>实际通过 a：' + aPct + '%</span><span>方法覆盖上限 c：' + esc(an.coverageCeilingPercent) + '%</span>'
+            + '<span>折算率 k：' + esc(state.k * 100) + '%</span><span>AI 建议 p：' + esc(an.suggestedP) + '%</span>'
+          + '</div></div>'
+          + '<div class="ai-detail-card ai-detail-wide"><div class="ai-detail-label">覆盖依据</div><div class="ai-detail-value">' + esc(an.coverageBasis || '—') + '</div></div>'
+          + '<div class="ai-detail-card ai-detail-wide"><div class="ai-detail-label">质量依据</div><div class="ai-detail-value">' + esc(an.qualityBasis || '—') + '</div></div>'
+          + '<div class="ai-detail-card ai-detail-wide"><div class="ai-detail-label">不确定项</div><div class="ai-detail-value">' + esc((an.uncertainties || []).join('；') || '无') + '</div></div>'
+          + '</div>';
+      }
+      if (r.code) {
+        const ranges = (an && an.relevantLines) || [];
+        html += '<div class="ai-detail-section-title">学生代码（高亮为 AI 指出的相关行）</div>'
+          + '<pre style="white-space:pre-wrap;max-height:360px;overflow:auto;background:#111827;color:#e5e7eb;padding:12px;line-height:1.5">' + r.code.split(/\r?\n/).map((line, i) => {
+          const ln = i + 1; const hit = ranges.some((x) => ln >= x.start && ln <= x.end);
+          return '<span style="' + (hit ? 'background:#854d0e' : '') + '">' + String(ln).padStart(4, ' ') + ': ' + esc(line) + '</span>';
+        }).join('\n') + '</pre>';
+      } else if (r.codeError) html += '<p>代码读取失败：' + esc(r.codeError) + '</p>';
+      if (r.submission) {
+        html += '<p><b>评测：</b>状态 ' + esc(r.submission.status) + '，得分 ' + esc(r.submission.score) + '，测试点 ' + esc(r.submission.passedCount) + '/' + esc(r.submission.testCount) + '，语言 ' + esc(r.submission.lang) + '</p>';
+        if ((r.submission.compilerTexts || []).length) html += '<pre style="white-space:pre-wrap;max-height:160px;overflow:auto">' + esc(r.submission.compilerTexts.join('\n')) + '</pre>';
+      }
+      cell.innerHTML = html || '暂无详情';
+    } catch (e) { cell.textContent = e.message; }
+  }
+  async function confirmItems(items) {
+    if (!items.length) { message('请先勾选要处理的答卷'); return; }
+    message('正在处理…');
+    try {
+      const r = await api(app.dataset.confirmUrl, { method: 'POST', body: JSON.stringify({ items }) });
+      const bad = (r.results || []).filter((x) => !x.ok);
+      message(bad.length ? '有 ' + bad.length + ' 项未处理成功：' + bad.map((x) => x.error).join(', ') : '已处理 ' + (r.results || []).length + ' 项');
+      await loadList();
+    } catch (e) { message(e.message); }
+  }
+  async function setP(id) {
+    const tr = document.querySelector('tr[data-id="' + id + '"]');
+    const inp = tr.querySelector('.ai-p-input');
+    const v = Number(inp.value);
+    if (!Number.isInteger(v) || v < 0 || v > 100) { message('请输入 0–100 的整数百分比'); return; }
+    await confirmItems([{ id, action: 'set-p', pPercent: v }]);
+  }
+  let bound = false;
+  function syncToolbar() {
+    const tab = state.tab;
+    const canReview = tab === 'suggested' || tab === 'unreviewed';
+    const canUndo = tab === 'adopted' || tab === 'kept';
+    const canRetry = tab === 'failed';
+    const setShown = (el, shown) => { el.hidden = !shown; el.style.display = shown ? '' : 'none'; };
+    setShown($('bulk-accept'), canReview);
+    setShown($('bulk-keep'), canReview);
+    setShown($('bulk-undo'), canUndo);
+    setShown($('bulk-retry'), canRetry);
+    $('bulk-toolbar').style.display = (canReview || canUndo || canRetry) ? '' : 'none';
+    document.querySelectorAll('[data-state]').forEach((b) => {
+      b.classList.toggle('primary', b.dataset.state === state.tab);
+    });
+  }
+  function bindOnce() {
+    if (bound) return; bound = true;
+    document.querySelectorAll('[data-state]').forEach((b) => b.addEventListener('click', () => {
+      state.tab = b.dataset.state; state.page = 1; loadList().catch((e) => message(e.message));
+    }));
+    $('apply-filter').onclick = () => { state.pid = $('filter-pid').value; state.errorType = $('filter-error').value; state.page = 1; loadList().catch((e) => message(e.message)); };
+    $('check-all').onchange = (e) => { document.querySelectorAll('.ai-item-check').forEach((x) => { x.checked = e.target.checked; }); refreshSelection(); };
+    document.addEventListener('change', (e) => { if (e.target.classList.contains('ai-item-check')) refreshSelection(); });
+    document.addEventListener('input', (e) => {
+      if (e.target.classList.contains('ai-p-input')) {
+        const it = state.items.find((x) => String(x.id) === e.target.closest('tr').dataset.id);
+        const tip = e.target.closest('td').querySelector('.ai-p-estimate');
+        if (tip && it) tip.textContent = '按此 p 预计最终 ' + fmt(previewFinal(it, Number(e.target.value || 0)));
+      }
+    });
+    $('bulk-accept').onclick = () => confirmItems(selectedIds().map((id) => ({ id, action: 'accept' })));
+    $('bulk-keep').onclick = () => confirmItems(selectedIds().map((id) => ({ id, action: 'keep' })));
+    $('bulk-undo').onclick = () => confirmItems(selectedIds().map((id) => ({ id, action: 'undo' })));
+    $('bulk-retry').onclick = async () => {
+      message('正在重试失败项…');
+      try {
+        const ids = selectedIds();
+        const body = ids.length ? { ids } : { allFailed: true };
+        const r = await api(app.dataset.retryUrl, { method: 'POST', body: JSON.stringify(body) });
+        message('已重新排队 ' + (r.count || 0) + ' 项'); await loadList();
+      } catch (e) { message(e.message); }
+    };
+    $('open-rubric').onclick = async () => {
+      const panel = $('rubric-panel'); panel.hidden = !panel.hidden; if (panel.hidden) return;
+      $('rubric-content').textContent = '加载中…';
+      try {
+        const r = await api(app.dataset.rubricUrl);
+        $('rubric-content').innerHTML = r.items.length ? r.items.map((x) => '<div class="ai-rubric-item" style="margin:14px 0;padding:14px 16px;border:1px solid #d5e0da;border-radius:8px;background:#fff"><h3>#' + esc(x.pid) + ' ' + esc(x.title) + '（' + esc(x.status) + '）</h3>'
+          + (x.rubric ? '<p><b>考点：</b>' + esc((x.rubric.keyPoints || []).join('；')) + '</p><p><b>质量档位：</b>' + esc((x.rubric.qualityCriteria || []).join('；')) + '</p>'
+            + '<p><b>可接受方法：</b></p><ul>' + (x.rubric.approaches || []).map((a) => '<li>' + esc(a.name) + '：' + esc(a.whenApplicable) + '；' + esc(a.coverageNotes) + '</li>').join('') + '</ul>'
+            : '<p>' + esc(x.lastError ? (x.lastError.message || JSON.stringify(x.lastError)) : 'AI 正在生成评分依据，请稍后刷新或重试') + '</p>') + '</div>').join('') : '<p>暂无可显示的评分依据。</p>';
+      } catch (e) { $('rubric-content').textContent = e.message; }
+    };
+    if ($('open-assignees')) $('open-assignees').onclick = async () => {
+      const panel = $('assignees-panel'); panel.hidden = !panel.hidden; if (panel.hidden) return;
+      await loadAssignees();
+    };
+    if ($('save-assignee')) $('save-assignee').onclick = async () => {
+      try {
+        await api(app.dataset.assigneesUrl, { method: 'POST', body: JSON.stringify({ uid: Number($('assignee-uid').value), pids: $('assignee-pids').value }) });
+        $('assignee-message').textContent = '已保存分配'; await loadAssignees();
+      } catch (e) { $('assignee-message').textContent = e.message; }
+    };
+  }
+  async function loadAssignees() {
+    const r = await api(app.dataset.assigneesUrl);
+    $('assignees-list').innerHTML = r.assignees.length ? '<table class="data-table"><thead><tr><th>教师 UID</th><th>题号</th></tr></thead><tbody>' + r.assignees.map((a) => '<tr><td>' + esc(a.uid) + '</td><td>' + esc((a.pids || []).join(',')) + '</td></tr>').join('') + '</tbody></table>' : '<p>暂无指定阅卷老师；负责人自己可处理全部题。</p>';
+  }
+  bindOnce();
+  loadList().catch((e) => message(e.message));
+})();
+</script>
+{% endblock %}
