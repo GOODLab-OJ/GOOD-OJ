@@ -8,8 +8,10 @@
       <div class="section"><div class="section__body">
         <a class="primary rounded button" href="{{ url('problem_create') }}">创建题目</a>
         <a class="rounded button" href="{{ url('problem_import_hydro') }}">导入 Hydro 题包</a>
+{% if ctx.get('goodojAuthoring') %}
         <a class="rounded button" href="{{ url('problem_convert') }}">AI 转换外部题包</a>
-        <p class="supplementary">点击题目 → 编辑，可检查题面、获取 AI 边界用例建议。组卷只收录已评级并有测试点的隐藏编程题。</p>
+{% endif %}
+        <p class="supplementary">{% if ctx.get('goodojAuthoring') %}点击题目 → 编辑，可检查题面、获取 AI 边界用例建议。{% endif %}组卷只收录已评级并有测试点的隐藏编程题。</p>
       </div></div>
       {% endif %}
       <div class="section display-mode">

@@ -63,7 +63,7 @@
       <div class="section__header"><h1 class="section__title">智能组卷</h1></div>
       <div class="section__body">
         <div class="paper-modes" role="group" aria-label="组卷模式">
-          <button data-select="ai" aria-pressed="false">AI 智能组卷</button>
+          {% if priorities %}<button data-select="ai" aria-pressed="false">AI 智能组卷</button>{% endif %}
           <button data-select="random" aria-pressed="false">条件随机组卷</button>
           <button data-select="manual" aria-pressed="false">手动组卷</button>
         </div>
@@ -85,26 +85,7 @@
           </div>
           <div id="library-status" role="status"></div>
         </details>
-        <div class="paper-box" id="ai-settings" hidden>
-          <strong>AI 选题偏好</strong>
-          <div id="priorities">
-            {% for key, name in priorities %}<label><input type="checkbox" value="{{ key }}" checked>{{ name }}</label>{% endfor %}
-          </div>
-          <div class="paper-note supplementary">难度、指定知识点及锁定题优先。历史范围为我在当前域最近开考的 20 场组卷考试。</div>
-          <div class="paper-head">
-            <label for="note">补充要求（可留空）</label>
-            <button class="button compact" id="plan" {% if not configured %}disabled{% endif %}>用 AI 从描述填表</button>
-          </div>
-          <textarea id="note" rows="2" maxlength="500" class="textbox" placeholder="例如，侧重代码实现，避免两题都用二分。也可描述题量、分值和时长后点击上方填表。"></textarea>
-          <label><input id="excerpts" type="checkbox"> 允许附加候选题面摘录（每题最多 320 字，帮助判断解法）</label>
-          <label><input id="share" type="checkbox" {% if not configured %}disabled{% endif %}> 同意将组卷条件、偏好、候选题信息及勾选的内容发送给 OpenAI</label>
-          <div class="paper-note supplementary">{% if configured %}选题会发送题号、标题、标签和难度。历史记录仅在本地处理。填表仅发送描述和可选难度、标签。请勿提交保密信息。{% else %}未配置 API 密钥，请使用手动或条件随机组卷。{% endif %}</div>
-          <div class="paper-actions" style="margin-top:10px">
-            <button class="primary button rounded" id="quick-generate" {% if not configured %}disabled{% endif %}>开始 AI 选题</button>
-            <span id="quick-summary" class="paper-note"></span>
-          </div>
-          <div id="plan-status" role="status"></div>
-        </div>
+        {% if priorities %}{% include 'partials/paper_ai.html' %}{% endif %}
         <div class="paper-head"><strong>题目与分值</strong><span id="summary" class="supplementary"></span></div>
         <details id="distribution">
           <summary>按难度批量设置题量</summary>
@@ -159,7 +140,9 @@
       <p>只列出当前域内已评级、有测试点的隐藏普通题。保存试卷会记录选题和分值，发布时会固定题面、附件及测试数据。复用历史试卷时请复核原题是否有变动。</p>
       {% if handler.user.hasPerm(perm.PERM_CREATE_PROBLEM) %}
         <p><a href="{{ url('problem_create') }}">新建题目与 AI 检查 →</a></p>
+{% if ctx.get('goodojAuthoring') %}
         <p><a href="{{ url('problem_convert') }}">AI 转换外部题包 →</a></p>
+{% endif %}
       {% endif %}
       <a href="{{ url('problem_main') }}">题库管理 →</a>
     </div></section>
@@ -193,7 +176,7 @@
   const field = (row,key) => row.querySelector('.'+key);
   const status = el('paper-status');
   const levels = JSON.parse(el('paper').dataset.levels);
-  const configured = !el('share').disabled;
+  const configured = !!el('share') && !el('share').disabled;
   let mode, busy = false, analysis = null;
   const selected = () => rows().map(row=>bank.find(p=>p.id===+field(row,'choice').value));
   function showReport() {
@@ -243,9 +226,11 @@
     mode=next;
     el('paper').dataset.mode=mode;
     for(const b of document.querySelectorAll('[data-select]'))b.setAttribute('aria-pressed',String(b.dataset.select===mode));
-    el('ai-settings').hidden=mode!=='ai';
-    el('share').checked=false;
-    el('excerpts').checked=false;
+    if(el('ai-settings')){
+      el('ai-settings').hidden=mode!=='ai';
+      el('share').checked=false;
+      el('excerpts').checked=false;
+    }
     el('generate').hidden=mode==='manual';
     el('generate').disabled=mode==='ai'&&!configured;
     el('generate').textContent=mode==='ai'?'AI 智能组卷':'按条件随机组卷';
@@ -254,7 +239,7 @@
       random:'系统按难度和知识点在本地随机选题，保留锁定题。组卷和换题都不调用 AI。',
       manual:'由你逐题选择，按难度和知识点筛选后直接保存。不会调用 AI。',
     }[mode];
-    el('plan-status').textContent='';
+    if(el('plan-status'))el('plan-status').textContent='';
     status.textContent='';
     refresh();
   }
@@ -275,7 +260,7 @@
       field(row,'swap').textContent=mode==='ai'?'AI 换题':'随机换题';
       field(row,'swap').disabled=locked||busy||!p||(mode==='ai'&&!configured);
     }
-    el('quick-summary').textContent=busy?'正在处理，请稍候…':'按下方 '+rows().length+' 道题的条件选题，保留锁定题';
+    if(el('quick-summary'))el('quick-summary').textContent=busy?'正在处理，请稍候…':'按下方 '+rows().length+' 道题的条件选题，保留锁定题';
     el('summary').textContent=rows().length+' 道题 · 已分配 '+sum+' / '+el('total').value+' 分';
     el('confirmed').checked=false;
     showReport();
@@ -319,7 +304,7 @@
     if(rows().length>=12){status.textContent='最多 12 题';return;}
     add(0,10);modified();refresh();
   };
-  el('share').onchange=()=>{el('plan-status').textContent='';};
+  if(el('share'))el('share').onchange=()=>{el('plan-status').textContent='';};
   el('distribution').ontoggle=()=>{
     if(!el('distribution').open)return;
     document.querySelectorAll('.quantity').forEach((input,i)=>{input.value=rows().filter(r=>+field(r,'level').value===i).length;});
@@ -379,11 +364,11 @@
       el('plan-status').textContent='请勾选同意发送组卷信息，或切换至本地组卷。';
       throw Error(el('plan-status').textContent);
     }
-    el('plan-status').textContent='';
+    if(el('plan-status'))el('plan-status').textContent='';
   }
   function loading(value){
     busy=value;
-    for(const id of ['generate','quick-generate','plan','save-paper','publish'])el(id).disabled=value||(!configured&&mode==='ai'&&['generate','quick-generate','plan'].includes(id));
+    for(const id of ['generate','quick-generate','plan','save-paper','publish'])if(el(id))el(id).disabled=value||(!configured&&mode==='ai'&&['generate','quick-generate','plan'].includes(id));
     refresh();
   }
   async function generate(swap){
@@ -406,31 +391,7 @@
     finally{loading(false);}
   }
   el('generate').onclick=()=>generate(null);
-  el('quick-generate').onclick=async()=>{
-    if(await generate(null))el('slots').scrollIntoView({block:'start'});
-    else el('plan-status').textContent=status.textContent;
-  };
-  el('plan').onclick=async()=>{
-    if(busy||mode!=='ai')return;
-    const feedback=el('plan-status');
-    try{
-      const note=el('note').value;
-      if(!note.trim())throw Error('请先描述试卷要求。直接 AI 选题无需填写。');
-      checkConsent();loading(true);
-      feedback.textContent='AI 正在填写表单…';
-      const r=await authorPost(location.pathname,{action:'plan',note,share:true});
-      if(note!==el('note').value||!el('share').checked)throw Error('描述或授权已变化，请重试。');
-      if(!confirm(r.minutes+' 分钟 · '+r.total+' 分\n'+r.slots.map(s=>levels[s.level]+' '+s.tag+' '+s.score+' 分').join('\n')+'\n替换当前题位和锁定设置？')){
-        feedback.textContent='已保留原表单';return;
-      }
-      setVersion(null);invalidate();
-      el('slots').replaceChildren();
-      el('minutes').value=r.minutes;el('total').value=r.total;
-      for(const s of r.slots)add(s.level,s.score,s.tag);
-      feedback.textContent='已填表，尚未选题。请核对条件后点击「AI 智能组卷」或切换至本地组卷。';
-    }catch(e){feedback.textContent=e.message;}
-    finally{loading(false);}
-  };
+  {% if priorities %}{% include 'partials/paper_ai_actions.html' %}{% endif %}
   let paperId='', history=[];
   const setVersion=p=>{
     paperId=p?._id||'';
@@ -453,10 +414,11 @@
   for(const key of ['restore','reuse'])authorTask(el(key),feedback,async()=>{
     const p=pick();
     if(!p||!confirm('打开后会替换当前表单，并清空考生名单和开考时间。继续？')){feedback.textContent='';return;}
-    setVersion(key==='restore'?p:null);invalidate();el('share').checked=false;el('excerpts').checked=false;
+    setVersion(key==='restore'?p:null);invalidate();
+    if(el('share')){el('share').checked=false;el('excerpts').checked=false;el('note').value='';}
     el('slots').replaceChildren();el('paper-title').value=p.title;el('scenario').value=p.scenario;
     el('minutes').value=p.minutes;el('total').value=p.total;
-    el('audience').value='';el('start').value='';el('note').value='';
+    el('audience').value='';el('start').value='';
     const toggle=document.querySelector('[name=aiReviewEnabled]');
     toggle.checked=false;
     document.querySelector('[name=aiReviewConsent]').checked=false;

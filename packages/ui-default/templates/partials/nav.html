@@ -1,7 +1,7 @@
 {% set portal = handler.user.portal %}
 {% set labels = {
   homepage: '考试须知' if portal == 'candidate' else '首页',
-  problem_main: '题库管理', paper_main: 'AI 命题',
+  problem_main: '题库管理', paper_main: 'AI 命题' if ctx.get('goodojAuthoring') else '组卷',
   contest_main: '考试管理' if portal == 'teacher' else '我的考试',
   exam_records: '提交记录', record_main: '提交记录',
   domain_dashboard: '域管理', manage_dashboard: '系统管理'

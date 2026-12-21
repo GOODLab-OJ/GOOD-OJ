@@ -1,0 +1,25 @@
+  el('quick-generate').onclick=async()=>{
+    if(await generate(null))el('slots').scrollIntoView({block:'start'});
+    else el('plan-status').textContent=status.textContent;
+  };
+  el('plan').onclick=async()=>{
+    if(busy||mode!=='ai')return;
+    const feedback=el('plan-status');
+    try{
+      const note=el('note').value;
+      if(!note.trim())throw Error('请先描述试卷要求。直接 AI 选题无需填写。');
+      checkConsent();loading(true);
+      feedback.textContent='AI 正在填写表单…';
+      const r=await authorPost(location.pathname,{action:'plan',note,share:true});
+      if(note!==el('note').value||!el('share').checked)throw Error('描述或授权已变化，请重试。');
+      if(!confirm(r.minutes+' 分钟 · '+r.total+' 分\n'+r.slots.map(s=>levels[s.level]+' '+s.tag+' '+s.score+' 分').join('\n')+'\n替换当前题位和锁定设置？')){
+        feedback.textContent='已保留原表单';return;
+      }
+      setVersion(null);invalidate();
+      el('slots').replaceChildren();
+      el('minutes').value=r.minutes;el('total').value=r.total;
+      for(const s of r.slots)add(s.level,s.score,s.tag);
+      feedback.textContent='已填表，尚未选题。请核对条件后点击「AI 智能组卷」或切换至本地组卷。';
+    }catch(e){feedback.textContent=e.message;}
+    finally{loading(false);}
+  };

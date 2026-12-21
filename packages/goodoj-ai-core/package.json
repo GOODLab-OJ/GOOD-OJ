@@ -1,0 +1,13 @@
+{
+    "name": "goodoj-ai-core",
+    "version": "1.0.0",
+    "private": true,
+    "main": "index.ts",
+    "peerDependencies": {
+        "hydrooj": "^5.1.0"
+    },
+    "dependencies": {
+        "superagent": "^10.4.2",
+        "superagent-proxy": "^3.0.0"
+    }
+}

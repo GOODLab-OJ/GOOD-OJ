@@ -12,7 +12,7 @@ command -v docker >/dev/null || { echo "Docker is required." >&2; exit 1; }
 command -v corepack >/dev/null || { echo "Node.js Corepack is required." >&2; exit 1; }
 
 git submodule update --init
-if [[ ! -d node_modules ]]; then
+if [[ ! -d node_modules || ! -e node_modules/goodoj-ai-authoring || ! -e node_modules/goodoj-ai-core ]]; then
     corepack yarn@4.18.1 install
 fi
 
@@ -27,7 +27,7 @@ if [[ ! -e "${PROFILE_DIR}/config.json" ]]; then
     printf '%s\n' '{"url":"mongodb://127.0.0.1:27018/goodoj"}' > "${PROFILE_DIR}/config.json"
 fi
 if [[ ! -e "${PROFILE_DIR}/addon.json" ]]; then
-    printf '%s\n' '["@hydrooj/ui-default","@hydrooj/hydrojudge"]' > "${PROFILE_DIR}/addon.json"
+    printf '%s\n' '["@hydrooj/ui-default","@hydrooj/hydrojudge","goodoj-ai-core","goodoj-ai-authoring"]' > "${PROFILE_DIR}/addon.json"
 fi
 
 if docker inspect "$MONGO_NAME" >/dev/null 2>&1; then

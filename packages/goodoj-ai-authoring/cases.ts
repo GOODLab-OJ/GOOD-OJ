@@ -4,12 +4,10 @@ import { load } from 'js-yaml';
 import { ObjectId } from 'mongodb';
 import { readSubtasksFromFiles } from '@hydrooj/common';
 import { streamToBuffer } from '@hydrooj/utils/lib/utils';
-import { requireInput } from '../lib/authoring';
-import db from '../service/db';
-import * as contest from './contest';
-import problem, { ProblemDoc } from './problem';
-import storage from './storage';
-import system from './system';
+import {
+    ContestModel as contest, db, ProblemDoc, ProblemModel as problem, StorageModel as storage, SystemModel as system,
+} from 'hydrooj';
+import { requireInput } from 'hydrooj/authoring';
 
 interface Reference {
     domainId: string;
@@ -25,7 +23,7 @@ interface Verification extends Omit<Reference, 'code' | 'lang'> {
     outputs: string[];
     expires: Date;
 }
-declare module '../service/db' {
+declare module 'hydrooj' {
     interface Collections {
         'problem.reference': Reference;
         'problem.verification': Verification;

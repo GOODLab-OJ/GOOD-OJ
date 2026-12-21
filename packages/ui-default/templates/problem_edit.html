@@ -86,7 +86,9 @@
   </div>
   <div class="medium-3 columns">
     {% if handler.user.portal == 'teacher' and handler.user.hasPerm(perm.PERM_CREATE_PROBLEM) %}
+{% if ctx.get('goodojAuthoring') %}
     {% include "partials/ai_review.html" %}
+{% endif %}
     {% endif %}
     <div class="section side visiable nojs--hide section--problem-sidebar-tags">
       <div class="section__header">

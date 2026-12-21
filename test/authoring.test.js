@@ -3,9 +3,23 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const http = require('node:http');
 const superagent = require('superagent');
+const { apply: registerModel } = require('../packages/goodoj-ai-core');
+const { Context } = require('cordis');
+
+test('model plugin exposes only the server-side service and releases it when stopped', async () => {
+    const ctx = new Context();
+    const plugin = ctx.plugin(registerModel);
+    await plugin;
+    const service = ctx.get('goodojAI');
+    assert.deepEqual(Object.keys(service).sort(), ['ask', 'configured']);
+    assert.equal(typeof service.ask, 'function');
+    await plugin.dispose();
+    assert.equal(ctx.get('goodojAI'), undefined);
+});
+const { band, assemble, validateSlots } = require('../packages/hydrooj/src/lib/authoring');
 const {
-    ask, reviewSchema, paperSchema, band, assemble, validateSlots, unpackPlan, shortlist, verifyRecommendations, excerpt,
-} = require('../packages/hydrooj/src/lib/authoring');
+    reviewSchema, paperSchema, unpackPlan, shortlist, verifyRecommendations, excerpt,
+} = require('../packages/goodoj-ai-authoring/rules');
 
 test('four bands, total score and unique matching with locks and swaps', () => {
     assert.deepEqual([0, 1, 2, 3, 4, 5, 7, 8, 10, 11].map(band), [-1, 0, 0, 1, 1, 2, 2, 3, 3, -1]);
@@ -56,6 +70,12 @@ test('Responses transport, structured review, conversion, paper selection and fa
     delete process.env.HYDRO_PROFILE;
     for (const key of ['OPENAI_MODEL', 'OPENAI_PROXY', 'HTTPS_PROXY', 'https_proxy']) delete process.env[key];
     process.env.OPENAI_API_KEY = 'local-test-only';
+    const ctx = new Context();
+    const plugin = ctx.plugin(registerModel);
+    await plugin;
+    t.after(() => plugin.dispose());
+    const { ask, configured } = ctx.get('goodojAI');
+    assert.equal(configured(), true);
     let request;
     let answer;
     const server = http.createServer(async (req, res) => {
@@ -92,6 +112,7 @@ test('Responses transport, structured review, conversion, paper selection and fa
     answer = { status: 'incomplete' };
     await assert.rejects(ask('不完整', {}, paperSchema));
     delete process.env.OPENAI_API_KEY;
+    assert.equal(configured(), false);
     await assert.rejects(ask('未配置', {}, paperSchema));
 });
 

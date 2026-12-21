@@ -1,0 +1,20 @@
+        <div class="paper-box" id="ai-settings" hidden>
+          <strong>AI 选题偏好</strong>
+          <div id="priorities">
+            {% for key, name in priorities %}<label><input type="checkbox" value="{{ key }}" checked>{{ name }}</label>{% endfor %}
+          </div>
+          <div class="paper-note supplementary">难度、指定知识点及锁定题优先。历史范围为我在当前域最近开考的 20 场组卷考试。</div>
+          <div class="paper-head">
+            <label for="note">补充要求（可留空）</label>
+            <button class="button compact" id="plan" {% if not configured %}disabled{% endif %}>用 AI 从描述填表</button>
+          </div>
+          <textarea id="note" rows="2" maxlength="500" class="textbox" placeholder="例如，侧重代码实现，避免两题都用二分。也可描述题量、分值和时长后点击上方填表。"></textarea>
+          <label><input id="excerpts" type="checkbox"> 允许附加候选题面摘录（每题最多 320 字，帮助判断解法）</label>
+          <label><input id="share" type="checkbox" {% if not configured %}disabled{% endif %}> 同意将组卷条件、偏好、候选题信息及勾选的内容发送给 OpenAI</label>
+          <div class="paper-note supplementary">{% if configured %}选题会发送题号、标题、标签和难度。历史记录仅在本地处理。填表仅发送描述和可选难度、标签。请勿提交保密信息。{% else %}未配置 API 密钥，请使用手动或条件随机组卷。{% endif %}</div>
+          <div class="paper-actions" style="margin-top:10px">
+            <button class="primary button rounded" id="quick-generate" {% if not configured %}disabled{% endif %}>开始 AI 选题</button>
+            <span id="quick-summary" class="paper-note"></span>
+          </div>
+          <div id="plan-status" role="status"></div>
+        </div>

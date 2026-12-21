@@ -12,7 +12,7 @@
 | [model/paper.ts](../../packages/hydrooj/src/model/paper.ts) | 发布时复制题面、判题配置与文件，源题后续修改与考试隔离 |
 | [model/problem.ts](../../packages/hydrooj/src/model/problem.ts) | 限制已发布副本的修改和删除 |
 | [handler/authoring.ts](../../packages/hydrooj/src/handler/authoring.ts) | 选题和发布，副本对应题目分值及默认自动补交策略 |
-| [model/authorCases.ts](../../packages/hydrooj/src/model/authorCases.ts) | 教师的 Python 3 和 C++17 参考程序交给本地沙箱核对。只有教师确认才追加测试数据 |
+| [goodoj-ai-authoring/cases.ts](../../packages/goodoj-ai-authoring/cases.ts) | 教师的 Python 3 和 C++17 参考程序交给本地沙箱核对。只有教师确认才追加测试数据 |
 | [handler/examResults.ts](../../packages/hydrooj/src/handler/examResults.ts) | 复核并发布个人分项和总成绩，支持撤回 |
 
 学生代码继续通过 HydroJudge 与 go-judge 评测。未改 packages/hydrojudge、handler/judge.ts 或测试点答案比较器。成绩沿用 IOI 每题最高有效分按分值加权。AI 组卷不读取考生代码。AI 辅助判题默认关闭，只有教师单独开启并授权后才向外部模型提交相应材料。过程分调整需阅卷教师确认，保留原始评测记录。教师新增测试点会影响源题的测试点权重，已发布的试卷副本维持原有数据。
@@ -22,6 +22,7 @@
 | 验收内容 | 结果 |
 |---|---|
 | 阅卷合并 | 单题临时考试使用演示题和合成 C++ 答卷，沙箱 33 分，模型建议 53 分。教师指定过程比例 100% 后，成绩表 CSV 和学生发布分均为 66.33。撤回成功。学生访问阅卷接口、教师未授权启用阅卷均被拒绝 |
+| 命题插件启停 | 停用两个插件后手动、随机换题、保存和复用成功，转换路由返回 404。启用后实测 AI 填表、选择两题、题面改写、识别六对测试数据和沙箱核验 |
 | 插件命令 | 隔离的临时用户目录中验证创建、添加、列出与移除。创建时使用 Corepack 提供 Yarn 4.18.1。项目运行配置未改动 |
 | 自然语言表单 | 实际 GPT-6 Luna 请求返回 90 分钟、100 分，四档分值为 10、20、30、40 |
 | AI 智能组卷 | 浏览器留空描述，授权题面摘录，从 40 道题中生成四题，显示逐题分析与整卷报告。保存并发布，指定学生能进入考试详情，不能进入组卷页 |

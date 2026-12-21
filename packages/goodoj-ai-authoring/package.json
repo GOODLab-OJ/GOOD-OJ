@@ -1,0 +1,17 @@
+{
+    "name": "goodoj-ai-authoring",
+    "version": "1.0.0",
+    "private": true,
+    "main": "index.ts",
+    "peerDependencies": {
+        "hydrooj": "^5.1.0"
+    },
+    "dependencies": {
+        "@hydrooj/common": "workspace:^",
+        "@hydrooj/utils": "workspace:^",
+        "@zip.js/zip.js": "^2.25.1",
+        "js-yaml": "^5.5.0",
+        "mongodb": "^7.9.1",
+        "goodoj-ai-core": "workspace:*"
+    }
+}

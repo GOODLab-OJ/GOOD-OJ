@@ -1,18 +1,33 @@
 # GOOD-OJ 插件与考试模块
 
-## 当前部署
+## AI 命题插件
 
-本项目在 Hydro 源码中维护考试功能。使用 [start-dev.sh](../../start-dev.sh) 首次创建 good-oj-local 配置时，外部插件列表包含 `@hydrooj/ui-default` 和 `@hydrooj/hydrojudge`。已有配置会沿用原列表。
+| 工作区包 | 职责 |
+| --- | --- |
+| [goodoj-ai-core](../../packages/goodoj-ai-core/index.ts) | 提供内部服务 `goodojAI`，处理模型配置、代理、Responses 请求和结构化输出校验。仅公开配置是否可用及调用方法 |
+| [goodoj-ai-authoring](../../packages/goodoj-ai-authoring/index.ts) | 依赖 `goodojAI`，注册题面建议、用例核验、题包转换路由，提供 `goodojAuthoring` 服务处理描述填表、智能选题和换题 |
 
-| 模块 | 加载入口 | 注册方式 |
-| --- | --- | --- |
-| 智能命题、组卷、发布、交卷任务 | [authoring.ts](../../packages/hydrooj/src/handler/authoring.ts) | 内置处理器的 `apply` 注册路由并启动草稿任务 |
-| 成绩发布与查询 | [examResults.ts](../../packages/hydrooj/src/handler/examResults.ts) | 内置处理器的 `apply` |
-| AI 阅卷与教师复核 | [handler/aiReview.ts](../../packages/hydrooj/src/handler/aiReview.ts)、[model/aiReview.ts](../../packages/hydrooj/src/model/aiReview.ts) | 内置处理器注册页面，内置模型注册后台任务和事件 |
-| 角色分流、考场访问限制、加权成绩和试卷快照 | 用户、服务、考试和题目模型 | 跟随核心代码加载 |
-| 教师与考生界面 | [ui-default/templates](../../packages/ui-default/templates) | 由 UI 插件加载 |
+这两个包随 GOOD-OJ 的源码工作区使用，依赖 [GOOD-OJ 组卷扩展接口](../../packages/hydrooj/authoring.ts)。尚未在原版 Hydro 上验证。命题服务沿用当前配置的 `ai.env` 与 `OPENAI_API_KEY`，密钥仅放在服务端。AI 辅助判题由原有模块负责，两个命题插件均不管理阅卷。
 
-以上内置模块无需添加到 `addon.json`。重复注册可能导致路由、定时任务或事件处理器重复。当前改动依赖本仓库的核心权限和计分逻辑，仅安装原版 Hydro 并复制模板无法获得完整功能。
+[启动脚本](../../start-dev.sh) 在首次创建 good-oj-local 配置时会注册 UI、判题和上述两个插件。已有的插件列表会保留。在项目根目录执行下列命令可以给已有部署添加命题功能。更新代码后先运行依赖安装，使工作区包能被解析。
+
+```sh
+corepack yarn@4.18.1 install
+export HYDRO_PROFILE=good-oj-local
+node packages/hydrooj/bin/hydrooj.js addon add goodoj-ai-core
+node packages/hydrooj/bin/hydrooj.js addon add goodoj-ai-authoring
+node packages/hydrooj/bin/hydrooj.js addon list
+```
+
+停用时按相反顺序移除注册，随后重启服务。只停用命题功能时可保留模型服务。
+
+```sh
+export HYDRO_PROFILE=good-oj-local
+node packages/hydrooj/bin/hydrooj.js addon remove goodoj-ai-authoring
+node packages/hydrooj/bin/hydrooj.js addon remove goodoj-ai-core
+```
+
+每次改变注册后重启 Hydro。本机使用 `systemctl --user restart good-oj-dev`。启用时可从教师端进入题目编辑、`/problem/convert` 和 `/paper`。停用后题目完善与转换入口隐藏，原有题目、试卷、参考程序数据保留。组卷页仍支持手动、随机、历史版本、保存和发布。自动交卷保持原来的启动路径。
 
 ## 插件加载机制
 
@@ -20,18 +35,3 @@
 2. [loader.ts](../../packages/hydrooj/src/loader.ts) 从每个包的 `package.json` 解析名称和目录，使用 Cordis 加载插件。
 3. [worker.ts](../../packages/hydrooj/src/entry/worker.ts) 与 [common.ts](../../packages/hydrooj/src/entry/common.ts) 负责加载语言、服务、模型、内置处理器、外部插件入口及脚本。外部包可用 `service.ts`、`model.ts`、`index.ts` 或对应的 JS 文件。界面模板由 [UI 模板加载器](../../packages/ui-default/backendlib/template.ts) 读取。
 4. 独立模块可从 [plugin-api.ts](../../packages/hydrooj/src/plugin-api.ts) 暴露的 `hydrooj` API 导入类型和服务，在 `apply(ctx)` 中注册路由、事件和任务。访问控制仍须在服务端执行。
-
-## 后续扩展
-
-建议将可独立启停的班级管理、作业、统计或外部模型适配器做成单独的工作区包。复试考生与普通学生的访问边界、评分确认规则、截止交卷和发布快照保留在核心层。若以后需要与原版 Hydro 独立升级，再逐步提取命题、阅卷界面及模型调用，迁移时同步移除原注册入口。
-
-以下命令在仓库根目录执行。只有开发了独立包后才需要执行添加或移除操作。示例目录需要包含可解析的 `package.json` 和插件入口。变更后重启相应的 Hydro 服务。
-
-```sh
-export HYDRO_PROFILE=good-oj-local
-node packages/hydrooj/bin/hydrooj.js addon list
-node packages/hydrooj/bin/hydrooj.js addon add /absolute/path/to/addon
-node packages/hydrooj/bin/hydrooj.js addon remove /absolute/path/to/addon
-```
-
-[addon create](../../packages/hydrooj/src/commands/addon.ts) 还会运行 `yarn init`、创建目录和用户主目录下的符号链接，并更新当前配置。脚手架创建资源目录，仍需自行编写入口文件。仅安装 Corepack 的环境需先确保 `yarn` 命令可用。
