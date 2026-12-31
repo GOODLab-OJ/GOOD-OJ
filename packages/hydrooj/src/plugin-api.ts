@@ -23,6 +23,7 @@ export * as DocumentModel from './model/document';
 export { DocType } from './model/document';
 export * as BuiltinModel from './model/builtin';
 export * as ContestModel from './model/contest';
+export * as PromptTemplateModel from './model/promptTemplate';
 export { default as TokenModel } from './model/token';
 export { default as UserModel } from './model/user';
 export { default as ProblemModel } from './model/problem';

@@ -3,7 +3,8 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { TextReader, Uint8ArrayReader, Uint8ArrayWriter, ZipReader, ZipWriter } from '@zip.js/zip.js';
 import {
-    Context, ContestModel as contest, db, ForbiddenError, Handler, PERM, ProblemModel as problem, ValidationError,
+    Context, ContestModel as contest, db, ForbiddenError, Handler, PERM, ProblemModel as problem,
+    PromptTemplateModel as promptTemplates, ValidationError,
 } from 'hydrooj';
 import { AuthoringExtension, band, Choice, levels, requireInput, Slot } from 'hydrooj/authoring';
 import type { ModelService } from 'goodoj-ai-core';
@@ -62,9 +63,10 @@ class ProblemReviewHandler extends TeacherHandler {
             this.response.body = { suggestions: suggestions.length ? suggestions : ['已找到输入、输出、范围和样例。请再核对边界及预期输出。'] };
             return;
         }
-        const analysis = await ask(this,
-            '审查编程题。保留原题限制、输入输出协议与样例，转换为中文 Markdown 题面。缺失信息不要猜，列入 suggestions。给出 title、level、tags、statement 和最多 5 个合法边界测试输入 inputs。禁止 HTML 或外部链接。参考现有用例摘要分析缺失覆盖，在建议中说明预期算法、复杂度与学生预计解题分钟数。用例摘要仅为统计，缺少细节时不要断言缺失。包含边界以外的典型值和易错输入，共给出五组不同输入。',
-            { title, statement, summary }, reviewSchema);
+        const instructions = await promptTemplates.getPromptInstructions(
+            this.domain._id, this.user._id, 'authoring.review',
+        );
+        const analysis = await ask(this, instructions, { title, statement, summary }, reviewSchema);
         this.response.body = { ...analysis, suggestions: [...suggestions, ...analysis.suggestions] };
     }
 }
@@ -214,8 +216,10 @@ async function plan(handler: Handler, bank: Choice[]) {
     const { note } = handler.request.body;
     requireInput(typeof note === 'string' && note.trim() && note.length <= 500, '请用 500 字以内描述试卷');
     const tags = [...new Set(bank.flatMap((p) => p.tags))];
-    const plan = await ask(handler, '把描述转换为试卷表单。minutes 默认90。bands 按题返回难度数组下标 0 至 3。scores 逐题分值数组，默认总分100。tags 每题一个现有标签，未指定知识点或不限时必须填空字符串，不能自行推断标签。三个数组均与题数相等。',
-        { note, levels, tags }, planSchema);
+    const instructions = await promptTemplates.getPromptInstructions(
+        handler.domain._id, handler.user._id, 'authoring.plan',
+    );
+    const plan = await ask(handler, instructions, { note, levels, tags }, planSchema);
     return unpackPlan(plan, tags);
 }
 
@@ -252,20 +256,16 @@ async function recommend(handler: Handler, bank: Choice[], slots: Slot[]) {
             if (snippet) snippets.set(text.docId, snippet);
         }
     }
-    const result = await ask(handler,
-        '请为整卷挑选编程题。按 conditions 的顺序逐题返回 picks，只能从该题的 allowedIds 中选一个 id，全卷不能重复。'
-        + 'locked 非零时必须保留该题。硬约束优先于偏好与 note，不能改变题序、难度、知识点或分值。'
-        + '综合比较不同组合。按偏好考虑能力覆盖、核心解法差异、梯度和用时。历史使用情况由本地处理，禁止推测或提及。引用题目请用标题，不要将数据库 id 当作题序。'
-        + '逐题给出简短的选题理由 reason、预期核心算法 algorithm、时间复杂度 complexity 和目标考生预计独立读题编码调试的分钟数 minutes。'
-        + '实事求是估时，不要凑满时长。材料不足时注明推测或待核实。总 reason 只简述选题取舍，不要汇总数字，similarity 仅比较最终 picks 中入选题目的解法差异或相似风险，不得提及未选题目。'
-        + '只解释教学依据，不提供源代码。每项限一句话。',
-        {
-            scenario: scenario === 'course' ? '课程考试' : '复试机试', minutes, note, conditions,
-            preferences: preferences.filter((key) => key !== 'fresh').map((key) => priorities[key]),
-            bank: candidates.map(({ id, level, tags, title }) => ({
-                id, level: levels[level], title, tags, excerpt: snippets.get(id),
-            })),
-        }, paperSchema);
+    const instructions = await promptTemplates.getPromptInstructions(
+        handler.domain._id, handler.user._id, 'authoring.recommend',
+    );
+    const result = await ask(handler, instructions, {
+        scenario: scenario === 'course' ? '课程考试' : '复试机试', minutes, note, conditions,
+        preferences: preferences.filter((key) => key !== 'fresh').map((key) => priorities[key]),
+        bank: candidates.map(({ id, level, tags, title }) => ({
+            id, level: levels[level], title, tags, excerpt: snippets.get(id),
+        })),
+    }, paperSchema);
     const report = verifyRecommendations(result, conditions);
     // An occasional comparison with an unselected alternative is not evidence of overlap on this paper.
     const outside = candidates.filter((p) => !report.ids.includes(p.id) && p.title.length >= 3);

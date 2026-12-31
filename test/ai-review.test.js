@@ -4,7 +4,11 @@ const { test } = require('node:test');
 const {
     normalizeAiReviewSettings, assertAiReviewRule, actualCoverage, computeAdjustment, computeFinalScore,
     round2, fingerprintRecord, validateAnalysis, validateRubric, RUBRIC_JSON_SCHEMA, applyFinalScores, confirmedMark,
+    buildRubricPrompt, buildAnalysisPrompt,
 } = require('../packages/hydrooj/src/lib/aiReview');
+const {
+    PROMPT_TEMPLATE_KINDS, DEFAULT_PROMPT_TEMPLATES, validatePromptTemplate, renderPromptTemplate,
+} = require('../packages/hydrooj/src/lib/promptTemplates');
 
 test('AI review settings: defaults, 30/50/70, consent and XCPC exclusion', () => {
     const d = normalizeAiReviewSettings({}, undefined, 2);
@@ -122,4 +126,63 @@ test('grade release and scoreboard only use a confirmed mark for the current sco
     assert.equal(confirmedMark({ ...ts, uid: 3 }, 5, overlay), undefined);
     ts.detail[5].rid = 'newer';
     assert.equal(confirmedMark(ts, 5, overlay), undefined);
+});
+
+test('scoreboard re-rank does not count unrank rows as ranked positions', () => {
+    const tdoc = { rule: 'oi', pids: [1], score: { 1: 10 }, aiReview: { enabled: true, conversionPercent: 30 } };
+    const header = [
+        { type: 'rank', value: '#' }, { type: 'user', value: 'User' }, { type: 'total_score', value: 'Total' },
+        { type: 'record', value: '1', raw: 1 },
+    ];
+    const rows = [
+        header,
+        [{ type: 'rank', value: '1' }, { type: 'user', value: 'a', raw: 1 }, { type: 'total_score', value: '10' }, { type: 'record', value: '10', raw: 'r1' }],
+        [{ type: 'rank', value: '0' }, { type: 'user', value: 'u', raw: 2 }, { type: 'total_score', value: '10' }, { type: 'record', value: '10', raw: 'r2' }],
+        [{ type: 'rank', value: '2' }, { type: 'user', value: 'b', raw: 3 }, { type: 'total_score', value: '5' }, { type: 'record', value: '5', raw: 'r3' }],
+    ];
+    const tsdocs = [
+        { uid: 1, score: 10, detail: { 1: { rid: 'r1' } } },
+        { uid: 2, score: 10, detail: { 1: { rid: 'r2' } }, unrank: true },
+        { uid: 3, score: 5, detail: { 1: { rid: 'r3' } } },
+    ];
+    applyFinalScores(tdoc, rows, tsdocs, {});
+    assert.equal(rows[1][0].value, '1');
+    assert.equal(rows[2][0].value, '0');
+    assert.equal(rows[3][0].value, '2');
+});
+
+test('teacher prompt templates: five defaults validate, strictness renders, missing guide is rejected', () => {
+    assert.deepEqual(PROMPT_TEMPLATE_KINDS, [
+        'authoring.review', 'authoring.plan', 'authoring.recommend', 'review.rubric', 'review.analysis',
+    ]);
+    for (const kind of PROMPT_TEMPLATE_KINDS) {
+        assert.doesNotThrow(() => validatePromptTemplate(kind, DEFAULT_PROMPT_TEMPLATES[kind].defaultTemplate));
+    }
+    assert.throws(() => validatePromptTemplate('review.rubric', '没有严格度占位符的模板'));
+    assert.throws(() => validatePromptTemplate('review.analysis', ''));
+    assert.throws(() => validatePromptTemplate('nope', 'x'));
+    assert.equal(validatePromptTemplate('authoring.review', '  自定义指令  '), '自定义指令');
+    assert.equal(renderPromptTemplate('review.rubric', 'A {{ strictnessGuide }} / {{strictness}} / {{unknown}}', {
+        strictnessGuide: '严格：测试', strictness: 'strict',
+    }), 'A 严格：测试 / strict / {{unknown}}');
+
+    const rubricPrompt = buildRubricPrompt({
+        title: 'A+B', statement: '两数相加', fullScore: 100, strictness: 'strict',
+        testGroups: null, hasReferenceSolution: false,
+    });
+    assert.ok(rubricPrompt.instructions.includes('严格：思路、复杂度、边界、实现完整性都要求高'));
+    assert.ok(!rubricPrompt.instructions.includes('{{'));
+    const customRubric = buildRubricPrompt({
+        title: 'A+B', statement: '两数相加', fullScore: 100, strictness: 'strict',
+        testGroups: null, hasReferenceSolution: false,
+    }, '自定义判题指令。\n{{strictnessGuide}}\n返回 JSON。');
+    assert.ok(customRubric.instructions.startsWith('自定义判题指令。\n严格：'));
+    assert.ok(customRubric.instructions.endsWith('返回 JSON。'));
+    const analysisPrompt = buildAnalysisPrompt({
+        statement: 's', rubric: { keyPoints: [], approaches: [{ name: 'a', whenApplicable: '', coverageNotes: '' }], qualityCriteria: [] },
+        strictness: 'lenient', code: 'int main() {}', lang: 'cc', fullScore: 100, machinePoints: 0,
+        actualCoveragePercent: 0, recordSummary: {},
+    });
+    assert.ok(analysisPrompt.instructions.includes('宽松：'));
+    assert.ok(!analysisPrompt.instructions.includes('{{'));
 });

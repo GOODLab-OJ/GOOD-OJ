@@ -88,7 +88,7 @@ export class ContestReviewListHandler extends Handler {
         };
         const { docs, total, page, limit } = await aiReview.listItems(domainId, tid, allowed, opts);
         const titles = await getTitles(domainId, tdoc.pids);
-        const summary = await aiReview.getSummary(tdoc);
+        const summary = await aiReview.getSummary(tdoc, allowed);
         this.response.body = {
             items: docs.map((it: any) => safeItem(it, tdoc, titles)),
             total, page, limit, summary,
@@ -168,11 +168,11 @@ export class ContestReviewRubricHandler extends Handler {
 export class ContestReviewConfirmHandler extends Handler {
     @param('tid', Types.ObjectId)
     async post(domainId: string, tid: ObjectId) {
-        const { tdoc } = await reviewContext(domainId, tid, this.user);
+        const { tdoc, allowed } = await reviewContext(domainId, tid, this.user);
         const items = this.request.body?.items;
         if (!Array.isArray(items) || !items.length) throw new ValidationError('items', null, '请选择要处理的答卷');
         const results = await aiReview.confirmItems(tdoc, this.user, items);
-        this.response.body = { results, summary: await aiReview.getSummary(tdoc) };
+        this.response.body = { results, summary: await aiReview.getSummary(tdoc, allowed) };
     }
 }
 
@@ -182,7 +182,7 @@ export class ContestReviewRetryHandler extends Handler {
         const { tdoc, allowed } = await reviewContext(domainId, tid, this.user);
         const ids = Array.isArray(this.request.body?.ids) ? this.request.body.ids.map(String) : [];
         const count = await aiReview.retryFailed(tdoc, ids, !!this.request.body?.allFailed, allowed);
-        this.response.body = { count, summary: await aiReview.getSummary(tdoc) };
+        this.response.body = { count, summary: await aiReview.getSummary(tdoc, allowed) };
     }
 }
 
@@ -259,7 +259,9 @@ export class ReviewTasksHandler extends Handler {
         }).toArray();
         const list = [];
         for (const exam of exams) {
-            list.push({ tid: String(exam.docId), title: exam.title, endAt: exam.endAt, summary: await aiReview.getSummary(exam) });
+            const allowed = await aiReview.allowedPids(domainId, exam, this.user);
+            if (!allowed.length) continue;
+            list.push({ tid: String(exam.docId), title: exam.title, endAt: exam.endAt, summary: await aiReview.getSummary(exam, allowed) });
         }
         this.response.template = 'contest_review_tasks.html';
         this.response.body = { list, page_name: 'review_tasks' };

@@ -8,9 +8,10 @@ import {
     AI_REVIEW_MAX_ATTEMPTS, AiReviewSettings, ReviewRubric, ReviewValidationError,
     actualCoverage, assertAiReviewRule, buildAnalysisPrompt, buildRubricPrompt, computeAdjustment, computeFinalScore,
     fingerprintRecord, hashText, isAiReviewRuleSupported, judgeSummary, normalizeAiReviewSettings,
-    RUBRIC_PROMPT_VERSION, ANALYSIS_PROMPT_VERSION, round2, validateAnalysis, validateRubric,
+    RUBRIC_PROMPT_VERSION, ANALYSIS_PROMPT_VERSION, round2, strictnessGuide, validateAnalysis, validateRubric,
 } from '../lib/aiReview';
 import { AiCallError, getAiConfig, askAi } from '../lib/aiClient';
+import { resolvePromptTemplate } from './promptTemplate';
 import * as contest from './contest';
 import problem from './problem';
 import record from './record';
@@ -217,6 +218,13 @@ export async function loadRubricMaterial(domainId: string, tdoc: any, pid: numbe
     const ref = pdocAny.referenceSolution ?? pdocAny.aiReference;
     if (typeof ref === 'string') referenceSolution = ref;
     else if (ref && typeof ref.code === 'string') referenceSolution = ref.code;
+    if (!referenceSolution) {
+        // Authoring saves teacher-confirmed reference programs in problem.reference.
+        // Use the most recently saved one for this problem; it is only sent to the model.
+        const saved: any = await (db as any).collection('problem.reference')
+            .findOne({ domainId, problemId: pdocAny._id }, { sort: { updated: -1 } });
+        if (typeof saved?.code === 'string' && saved.code.trim()) referenceSolution = saved.code;
+    }
     const materialHash = hashText({
         title: m.title, statement: m.statement, fullScore, testGroups, referenceSolution,
         strictness, promptVersion: RUBRIC_PROMPT_VERSION,
@@ -226,8 +234,8 @@ export async function loadRubricMaterial(domainId: string, tdoc: any, pid: numbe
 
 type RubricDoc = any;
 
-async function getReadyRubrics(domainId: string, tid: ObjectId): Promise<Record<string, RubricDoc>> {
-    const docs = await collRubric.find({ domainId, tid, status: 'ready' }).toArray();
+async function getReadyRubrics(domainId: string, tid: ObjectId, strictness: string): Promise<Record<string, RubricDoc>> {
+    const docs = await collRubric.find({ domainId, tid, strictness, status: 'ready' }).toArray();
     const res: Record<string, RubricDoc> = {};
     for (const d of docs) res[String(d.pid)] = d;
     return res;
@@ -281,17 +289,20 @@ async function ensureOneRubric(tdoc: any, pid: number, budget: { deadline: numbe
     doc = await collRubric.findOne({ _id: doc._id });
     try {
         if (!getAiConfig().key) throw new AiCallError('ai_not_configured', '尚未配置 DEEPSEEK_API_KEY，请写入 ~/.hydro/ai.env');
+        const promptInfo = await resolvePromptTemplate(domainId, tdoc.owner, 'review.rubric', {
+            strictness, strictnessGuide: strictnessGuide(strictness),
+        });
         const req = buildRubricPrompt({
             title: material.title, statement: material.statement, fullScore: material.fullScore,
             strictness, testGroups: material.testGroups,
             hasReferenceSolution: !!material.referenceSolution, referenceSolution: material.referenceSolution,
-        });
+        }, promptInfo.instructions);
         const result = await askAi({ ...req, timeoutMs: 120000 });
         const rubric = validateRubric(result.value);
         await collRubric.updateOne({ _id: doc._id }, {
             $set: {
                 status: 'ready', rubric, promptVersion: RUBRIC_PROMPT_VERSION, model: result.model,
-                generatedAt: new Date(), updatedAt: new Date(),
+                generatedAt: new Date(), updatedAt: new Date(), templateHash: promptInfo.templateHash,
             },
             $unset: { lastError: '', nextAttemptAt: '' },
         });
@@ -319,7 +330,7 @@ async function ensureRubrics(tdoc: any, budget: { deadline: number; calls: numbe
         if (Date.now() > budget.deadline - 5000 || budget.calls >= budget.maxCalls) break;
         await ensureOneRubric(tdoc, pid, budget);
     }
-    return getReadyRubrics(tdoc.domainId, tdoc.docId);
+    return getReadyRubrics(tdoc.domainId, tdoc.docId, tdoc.aiReview.strictness);
 }
 
 // ---------- review items / eligibility ----------
@@ -413,7 +424,7 @@ async function markFailed(tdoc: any, uid: number, pid: number, rid: ObjectId | n
  * Scan the official final submission per candidate/problem (tsdoc.detail[pid].rid) and
  * create/update the eligible review items. Idempotent; may be called by every tick.
  */
-async function collectEligible(tdoc: any, readyRubrics: Record<string, RubricDoc>) {
+async function collectEligible(tdoc: any, readyRubrics: Record<string, RubricDoc>, failedRubrics = new Set<number>()) {
     const domainId = tdoc.domainId;
     const tid = tdoc.docId;
     const settings = tdoc.aiReview;
@@ -496,6 +507,10 @@ async function collectEligible(tdoc: any, readyRubrics: Record<string, RubricDoc
             // Only now is the review item eligible. If the rubric isn't ready yet, leave it for a later tick.
             const rubric = readyRubrics[String(pid)];
             if (!rubric) {
+                if (failedRubrics.has(pid)) {
+                    await markFailed(tdoc, uid, pid, d.rid, versionKey, 'rubric_failed', '评分依据生成失败');
+                    continue;
+                }
                 if (existing) {
                     if (existing.versionKey !== versionKey) await invalidateItemForNewVersion(existing, rdoc, versionKey, tdoc);
                     if (existing.state === 'analyzed' || existing.state === 'failed') {
@@ -540,7 +555,11 @@ async function claimItem(domainId: string, tid: ObjectId) {
     const now = new Date();
     const leaseUntil = new Date(Date.now() + 180000);
     return collItem.findOneAndUpdate({
-        domainId, tid, state: 'queued', nextAttemptAt: { $lte: now },
+        domainId, tid,
+        $or: [
+            { state: 'queued', nextAttemptAt: { $lte: now } },
+            { state: 'running', leaseUntil: { $lte: now } },
+        ],
     }, {
         $set: { state: 'running', leaseBy: WORKER_ID, leaseUntil, updatedAt: now },
         $inc: { attempts: 1 },
@@ -552,13 +571,16 @@ async function setItemFailure(tdoc: any, item: any, e: any) {
     const message = String(e?.message || e).slice(0, 500);
     const failed = (item.attempts || 1) >= AI_REVIEW_MAX_ATTEMPTS;
     const delay = [30000, 120000][Math.min(Math.max(0, (item.attempts || 1) - 1), 1)];
-    await collItem.updateOne({ _id: item._id }, {
+    const updated = await collItem.updateOne({
+        _id: item._id, versionKey: item.versionKey, state: 'running', leaseBy: WORKER_ID,
+    }, {
         $set: {
             state: failed ? 'failed' : 'queued', lastError: { code, message, at: new Date() },
             nextAttemptAt: new Date(Date.now() + delay), updatedAt: new Date(),
         },
         $unset: { leaseBy: '', leaseUntil: '' },
     });
+    if (!updated.modifiedCount) return;
     await collAttempt.updateOne({
         domainId: tdoc.domainId, tid: tdoc.docId, uid: item.uid, pid: item.pid, rid: item.rid, versionKey: item.versionKey,
     }, { $set: { state: failed ? 'failed' : 'queued', attempts: item.attempts, lastError: { code, message }, updatedAt: new Date() } }, { upsert: true });
@@ -572,7 +594,7 @@ async function analyzeItem(tdoc: any, item: any) {
     } catch (e) { rdoc = null; }
     if (!rdoc) return setItemFailure(tdoc, item, { code: 'record_missing', message: '找不到当前最终提交' });
     if (fingerprintRecord(rdoc) !== item.versionKey) {
-        await collItem.updateOne({ _id: item._id, state: 'running' }, {
+        await collItem.updateOne({ _id: item._id, versionKey: item.versionKey, state: 'running', leaseBy: WORKER_ID }, {
             $set: { state: 'queued', nextAttemptAt: new Date(), updatedAt: new Date() }, $unset: { leaseBy: '', leaseUntil: '' },
         });
         return;
@@ -584,7 +606,7 @@ async function analyzeItem(tdoc: any, item: any) {
         return setItemFailure(tdoc, item, { code: 'code_unavailable', message: String(e.message || e) });
     }
     if (!code.trim()) {
-        await collItem.deleteOne({ _id: item._id });
+        await collItem.deleteOne({ _id: item._id, versionKey: item.versionKey, state: 'running', leaseBy: WORKER_ID });
         return;
     }
     let coverage: number | null;
@@ -598,6 +620,10 @@ async function analyzeItem(tdoc: any, item: any) {
     try {
         statement = (await getProblemStatement(domainId, item.pid)).statement;
     } catch (e) { statement = ''; }
+    const promptInfo = await resolvePromptTemplate(domainId, tdoc.owner, 'review.analysis', {
+        strictness: tdoc.aiReview.strictness,
+        strictnessGuide: strictnessGuide(tdoc.aiReview.strictness),
+    });
     const prompt = buildAnalysisPrompt({
         statement,
         rubric: rubric.rubric as ReviewRubric,
@@ -607,16 +633,17 @@ async function analyzeItem(tdoc: any, item: any) {
         machinePoints: item.machineScore,
         actualCoveragePercent: Math.round(coverage * 10000) / 100,
         recordSummary: judgeSummary(rdoc),
-    });
+    }, promptInfo.instructions);
     try {
         if (!getAiConfig().key) throw new AiCallError('ai_not_configured', '尚未配置 DEEPSEEK_API_KEY，请写入 ~/.hydro/ai.env');
         const result = await askAi({ ...prompt, timeoutMs: 120000, maxInputChars: 60000 });
         const lineCount = code.split(/\r?\n/).length;
         const analysis = validateAnalysis(result.value, lineCount);
-        const updated = await collItem.updateOne({ _id: item._id, versionKey: item.versionKey, state: 'running' }, {
+        const updated = await collItem.updateOne({ _id: item._id, versionKey: item.versionKey, state: 'running', leaseBy: WORKER_ID }, {
             $set: {
                 state: 'analyzed', analysis, actualCoverage: coverage, machineScore: item.machineScore,
-                model: result.model, promptVersion: ANALYSIS_PROMPT_VERSION, updatedAt: new Date(),
+                model: result.model, promptVersion: ANALYSIS_PROMPT_VERSION,
+                templateHash: promptInfo.templateHash, updatedAt: new Date(),
             },
             $unset: { lastError: '', leaseBy: '', leaseUntil: '' },
         });
@@ -661,15 +688,17 @@ export async function onTick(doc: any) {
     }
     let ready = await ensureRubrics(tdoc, budget);
     // Mark work waiting on a permanently failed rubric as failed (not stuck in processing).
+    const failedRubrics = new Set<number>();
     for (const pid of tdoc.pids) {
         const rb = await collRubric.findOne({ domainId, tid, pid, strictness: tdoc.aiReview.strictness });
         if (rb && rb.status === 'failed' && (rb.attempts || 0) >= AI_REVIEW_MAX_ATTEMPTS) {
+            failedRubrics.add(pid);
             await collItem.updateMany({ domainId, tid, pid, state: { $in: ['queued', 'waiting_judge'] } }, {
                 $set: { state: 'failed', lastError: { code: 'rubric_failed', message: '评分依据生成失败', at: new Date() }, updatedAt: new Date() },
             });
         }
     }
-    try { await collectEligible(tdoc, ready); } catch (e) { logger.error(e); }
+    try { await collectEligible(tdoc, ready, failedRubrics); } catch (e) { logger.error(e); }
     const pendingCount = await collItem.countDocuments({ domainId, tid, state: { $in: ['queued', 'running', 'waiting_judge'] } });
     if (!pendingCount) {
         const wake = await nextWakeAt(domainId, tid);
@@ -694,17 +723,18 @@ export async function getRubricDocs(domainId: string, tid: ObjectId) {
     return collRubric.find({ domainId, tid }).toArray();
 }
 
-export async function getSummary(tdoc: any) {
+export async function getSummary(tdoc: any, allowedScope?: number[]) {
     const domainId = tdoc.domainId; const tid = tdoc.docId;
     const tsdocs = await contest.getMultiStatus(domainId, { docId: tid }).toArray();
     const items = await collItem.find({ domainId, tid }).toArray();
     const byKey: Record<string, any> = {};
     for (const it of items) byKey[`${it.uid}/${it.pid}`] = it;
+    const pids = allowedScope ? tdoc.pids.filter((pid: number) => allowedScope.includes(pid)) : tdoc.pids;
     let total = 0; let skipped = 0; let suggested = 0; let failed = 0; let processing = 0;
     let adopted = 0; let kept = 0; let unreviewed = 0;
     const k = tdoc.aiReview?.conversionPercent ?? 30;
     for (const ts of tsdocs) {
-        for (const pid of tdoc.pids) {
+        for (const pid of pids) {
             total++;
             const it = byKey[`${ts.uid}/${pid}`];
             if (!it) { skipped++; continue; }
@@ -749,6 +779,10 @@ export async function confirmItems(tdoc: any, userObj: any, input: any[]) {
         try { rdoc = await record.get(domainId, item.rid); } catch { rdoc = null; }
         if (!rdoc || fingerprintRecord(rdoc) !== item.versionKey) {
             results.push({ id, ok: false, error: 'version_mismatch' }); continue;
+        }
+        const tsdoc: any = await contest.getStatus(domainId, tid, item.uid);
+        if (String(tsdoc?.detail?.[item.pid]?.rid ?? '') !== String(item.rid)) {
+            results.push({ id, ok: false, error: 'not_current_final' }); continue;
         }
         if (action === 'undo') {
             if (!item.decision) { results.push({ id, ok: false, error: 'not_decided' }); continue; }
@@ -811,7 +845,10 @@ export async function retryFailed(tdoc: any, ids?: string[], allFailed = false, 
         $unset: { lastError: '', leaseBy: '', leaseUntil: '' },
     });
     // Also retry failed rubrics; otherwise their items would immediately fail again.
-    await collRubric.updateMany({ domainId, tid, status: 'failed' }, {
+    await collRubric.updateMany({
+        domainId, tid, status: 'failed',
+        ...(Array.isArray(allowed) ? { pid: { $in: allowed } } : {}),
+    }, {
         $set: { status: 'queued', attempts: 0, nextAttemptAt: new Date() },
     });
     await ensureTick(domainId, tid, new Date());
@@ -820,7 +857,7 @@ export async function retryFailed(tdoc: any, ids?: string[], allFailed = false, 
 
 export async function listItems(domainId: string, tid: ObjectId, allowed: number[], opts: any = {}) {
     const match: any = { domainId, tid, ...(allowed.length ? { pid: { $in: allowed } } : { pid: { $in: [] } }) };
-    if (opts.pid) match.pid = Number(opts.pid);
+    if (opts.pid) match.pid = { $in: allowed.filter((pid) => pid === Number(opts.pid)) };
     if (opts.state === 'suggested') {
         match.state = 'analyzed';
         match.$or = [{ decision: { $exists: false } }, { decision: null }];

@@ -46,6 +46,7 @@ export function getNodes(name: UIInjectableFields) {
 inject('Nav', 'homepage', { prefix: 'homepage' }, PRIV.PRIV_USER_PROFILE);
 inject('Nav', 'problem_main', { prefix: 'problem' }, PERM.PERM_VIEW_PROBLEM, (h) => h.user.portal === 'teacher');
 inject('Nav', 'paper_main', { prefix: 'paper' }, PERM.PERM_CREATE_CONTEST, (h) => h.user.portal === 'teacher');
+inject('Nav', 'prompt_templates', { prefix: 'prompt_templates' }, PERM.PERM_VIEW_CONTEST, (h) => h.user.portal === 'teacher');
 inject('Nav', 'contest_main', { prefix: 'contest' }, PERM.PERM_VIEW_CONTEST);
 inject('Nav', 'review_tasks', { prefix: 'review_tasks' }, PERM.PERM_VIEW_CONTEST, (h) => h.user.portal === 'teacher');
 inject('Nav', 'exam_records', { prefix: 'exam_records' }, PERM.PERM_VIEW_CONTEST, (h) => h.user.portal !== 'teacher');

@@ -33,6 +33,9 @@
         <a class="rounded button" href="{{ url('paper_main') }}">智能组卷</a>
         <a class="rounded button" href="{{ url('contest_create') }}">创建考试</a>
       {% endif %}
+      {% if teacher and handler.user.hasPerm(perm.PERM_VIEW_CONTEST) %}
+        <a class="rounded button" href="{{ url('prompt_templates') }}">AI 提示词模板</a>
+      {% endif %}
       {% if teacher and handler.user.hasPerm(perm.PERM_VIEW_PROBLEM) %}
         <a class="rounded button" href="{{ url('problem_main') }}">题库管理</a>
       {% endif %}
