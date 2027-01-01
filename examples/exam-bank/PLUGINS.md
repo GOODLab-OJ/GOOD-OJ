@@ -7,7 +7,7 @@
 | [goodoj-ai-core](../../packages/goodoj-ai-core/index.ts) | 提供内部服务 `goodojAI`，处理模型配置、代理、Responses 请求和结构化输出校验。仅公开配置是否可用及调用方法 |
 | [goodoj-ai-authoring](../../packages/goodoj-ai-authoring/index.ts) | 依赖 `goodojAI`，注册题面建议、用例核验、题包转换路由，提供 `goodojAuthoring` 服务处理描述填表、智能选题和换题 |
 
-这两个包随 GOOD-OJ 的源码工作区使用，依赖 [GOOD-OJ 组卷扩展接口](../../packages/hydrooj/authoring.ts)。尚未在原版 Hydro 上验证。命题服务沿用当前配置的 `ai.env` 与 `OPENAI_API_KEY`，密钥仅放在服务端。AI 辅助判题由原有模块负责，两个命题插件均不管理阅卷。
+这两个包随 GOOD-OJ 的源码工作区使用，依赖 [GOOD-OJ 组卷扩展接口](../../packages/hydrooj/authoring.ts)。尚未在原版 Hydro 上验证。命题服务与 AI 判题共用同一套 `ai.env`、`DEEPSEEK_API_KEY` 配置（未配置时兼容 `OPENAI_API_KEY`），密钥仅放在服务端。AI 辅助判题由原有模块负责，两个命题插件均不管理阅卷。
 
 [启动脚本](../../start-dev.sh) 在首次创建 good-oj-local 配置时会注册 UI、判题和上述两个插件。已有的插件列表会保留。在项目根目录执行下列命令可以给已有部署添加命题功能。更新代码后先运行依赖安装，使工作区包能被解析。
 

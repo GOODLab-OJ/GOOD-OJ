@@ -85,7 +85,7 @@
   });
   authorTask(el('transform'), status, async () => {
     const current=revision;
-    if (!confirm('确认此题可发送到 OpenAI？仅发送标题和题面。')) { status.textContent='已取消'; return; }
+    if (!confirm('确认此题可发送到 AI 服务？仅发送标题和题面。')) { status.textContent='已取消'; return; }
     const r = await authorPost("{{ url('problem_review') }}", {title:f.title.value, statement:f.statement.value,share:true});
     if(current!==revision)return;
     status.textContent = r.suggestions.join('\n')+'\n建议难度：'+r.level+' · '+r.tags.join('、');

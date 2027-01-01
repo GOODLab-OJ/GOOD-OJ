@@ -21,17 +21,17 @@
 - 到时或提前交卷后，后台处理已保存的代码。草稿、排队判题或系统错误未处理完成时会阻止发布成绩。教师在场次成绩表复核分值、下载 CSV，并选择发布或撤回。重新判题后须再次复核发布，考生才看到新的结果。
 - 学生可从「我的成绩」查看已发布个人成绩。复试考生在已发布的考试详情中查看个人成绩，排名继续保密。考试过程中仍按 IOI 规则反馈本人的单次提交结果。
 
-## 接入 OpenAI
+## 接入模型服务
 
-在服务运行账号的 `~/.hydro/profiles/good-oj-local/ai.env` 中填写密钥。建议文件权限为 600。已填写的代理是本机网络所需，直连环境可留空。也支持同名环境变量，环境变量优先。
+命题组卷与 AI 判题共用同一套服务端模型配置：从服务器的环境变量以及 `~/.hydro/ai.env` 读取，当前 profile 的 `~/.hydro/profiles/<profile>/ai.env` 会覆盖前者。建议文件权限为 600。环境变量优先；优先使用 `DEEPSEEK_API_KEY`，未配置时才兼容 `OPENAI_API_KEY`。
 
 ```dotenv
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-6-luna
-OPENAI_PROXY=
+DEEPSEEK_API_KEY=
+DEEPSEEK_MODEL=deepseek-v4-pro
+DEEPSEEK_PROXY=
 ```
 
-默认使用 [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)，推理强度为 low。保存文件并刷新页面。服务器每次请求重新读取文件。无需启动 Agent。使用 [Responses API](https://developers.openai.com/api/docs/quickstart) 和[结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs)，请求设置 `store: false`。只有主动确认才会调用外部模型，按账户实际用量计费。保密题请使用本地模式。
+默认使用 `deepseek-v4-pro`，推理强度为 low，请求 `https://api.deepseek.com/responses`，可用 `DEEPSEEK_BASE_URL` 覆盖地址。保存文件并刷新页面。服务器每次请求重新读取文件。无需启动 Agent。请求使用 Responses API 和结构化输出，设置 `store: false`。只有主动确认才会调用外部模型，按账户实际用量计费。保密题请使用本地模式。
 
 - [创建题目](http://127.0.0.1:8888/problem/create)与编辑页的「命题检查」会检查题面。选用 AI 时发送标题、文字题面和可用的用例统计摘要，可预览改写、标签、难度和边界输入。多语言文字题面会合并发送，请先检查全部版本。
 - [转换页](http://127.0.0.1:8888/problem/convert)可以预览中文改写，教师点「采用改写」才覆盖表单。

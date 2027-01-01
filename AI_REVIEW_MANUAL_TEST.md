@@ -3,7 +3,7 @@
 ## 1. 准备
 
 1. 使用能管理考试的教师账号登录 [GOOD-OJ](http://127.0.0.1:8888/)。
-2. 阅卷服务从服务器的环境变量、当前 Hydro 配置和 `~/.hydro/ai.env` 读取配置。当前本地配置为 `~/.hydro/profiles/good-oj-local/ai.env`。优先使用 `DEEPSEEK_API_KEY`，未提供时使用 `OPENAI_API_KEY` 和 `OPENAI_MODEL`。组卷服务单独使用 OpenAI 配置。密钥只保存在服务端，不放进仓库。
+2. 阅卷与命题组卷服务共用同一套模型配置：从服务器的环境变量和 `~/.hydro/ai.env` 读取（若设置了 `HYDRO_PROFILE`，对应 profile 的 `ai.env` 会覆盖默认文件）。优先使用 `DEEPSEEK_API_KEY`（模型默认 `deepseek-v4-pro`），未提供时才兼容 `OPENAI_API_KEY` 和 `OPENAI_MODEL`。密钥只保存在服务端，不放进仓库。
 3. 准备临时账号、演示题目和非保密的测试代码。开启后会调用外部模型并产生费用，须确认允许上传题面、评分配置摘要、可用参考解答、代码、编译输出和评测摘要。
 
 ## 2. 建一场测试考试

@@ -1,7 +1,10 @@
 // Run from the repository root with node -r @hydrooj/register test/authoring.test.js
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { mkdtempSync, rmSync } = require('node:fs');
 const http = require('node:http');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
 const superagent = require('superagent');
 const { apply: registerModel } = require('../packages/goodoj-ai-core');
 const { Context } = require('cordis');
@@ -67,14 +70,34 @@ test('optional statement extracts are bounded and omit sample sections and links
 });
 
 test('Responses transport, structured review, conversion, paper selection and failure handling', async (t) => {
+    const savedHome = process.env.HOME;
+    const home = mkdtempSync(join(tmpdir(), 'goodoj-ai-test-'));
+    process.env.HOME = home;
     delete process.env.HYDRO_PROFILE;
-    for (const key of ['OPENAI_MODEL', 'OPENAI_PROXY', 'HTTPS_PROXY', 'https_proxy']) delete process.env[key];
-    process.env.OPENAI_API_KEY = 'local-test-only';
+    const envKeys = [
+        'DEEPSEEK_API_KEY', 'DEEPSEEK_MODEL', 'DEEPSEEK_BASE_URL', 'DEEPSEEK_PROXY', 'DEEPSEEK_REASONING_EFFORT',
+        'OPENAI_API_KEY', 'OPENAI_MODEL', 'OPENAI_PROXY', 'HTTPS_PROXY', 'https_proxy',
+    ];
+    const savedEnv = new Map(envKeys.map((key) => [key, process.env[key]]));
+    for (const key of envKeys) delete process.env[key];
+    t.after(() => {
+        plugin?.dispose();
+        if (savedHome === undefined) delete process.env.HOME;
+        else process.env.HOME = savedHome;
+        for (const key of envKeys) {
+            if (savedEnv.get(key) === undefined) delete process.env[key];
+            else process.env[key] = savedEnv.get(key);
+        }
+        rmSync(home, { recursive: true, force: true });
+    });
     const ctx = new Context();
     const plugin = ctx.plugin(registerModel);
     await plugin;
-    t.after(() => plugin.dispose());
     const { ask, configured } = ctx.get('goodojAI');
+    assert.equal(configured(), false);
+    await assert.rejects(ask('未配置', {}, paperSchema), (e) => /DEEPSEEK_API_KEY/.test(String(e.params?.[2] || e.message)));
+    // Authoring shares the same DeepSeek configuration as AI review.
+    process.env.DEEPSEEK_API_KEY = 'local-test-only';
     assert.equal(configured(), true);
     let request;
     let answer;
@@ -89,7 +112,7 @@ test('Responses transport, structured review, conversion, paper selection and fa
     t.after(() => server.close());
     const post = superagent.post.bind(superagent);
     t.mock.method(superagent, 'post', (url) => {
-        assert.equal(url, 'https://api.openai.com/v1/responses');
+        assert.equal(url, 'https://api.deepseek.com/responses');
         return post('http://127.0.0.1:' + server.address().port);
     });
     for (const [schema, expected] of [
@@ -99,10 +122,11 @@ test('Responses transport, structured review, conversion, paper selection and fa
         answer = { status: 'completed', output: [{ type: 'reasoning' }, { content: [{ type: 'output_text', text: JSON.stringify(expected) }] }] };
         assert.deepEqual(await ask('测试', { title: 'sum' }, schema), expected);
         assert.equal(request.auth, 'Bearer local-test-only');
-        assert.equal(request.body.model, 'gpt-6-luna');
+        assert.equal(request.body.model, 'deepseek-v4-pro');
         assert.equal(request.body.reasoning.effort, 'low');
         assert.equal(request.body.store, false);
         assert.equal(request.body.text.format.strict, true);
+        assert.match(request.body.instructions, /测试$/);
         assert.deepEqual(request.body.text.format.schema.required, Object.keys(schema));
         assert.deepEqual(JSON.parse(request.body.input), { title: 'sum' });
     }
@@ -111,9 +135,9 @@ test('Responses transport, structured review, conversion, paper selection and fa
     await assert.rejects(ask('嵌套类型错误', {}, paperSchema));
     answer = { status: 'incomplete' };
     await assert.rejects(ask('不完整', {}, paperSchema));
-    delete process.env.OPENAI_API_KEY;
+    delete process.env.DEEPSEEK_API_KEY;
     assert.equal(configured(), false);
-    await assert.rejects(ask('未配置', {}, paperSchema));
+    await assert.rejects(ask('未配置', {}, paperSchema), (e) => /DEEPSEEK_API_KEY/.test(String(e.params?.[2] || e.message)));
 });
 
 test('natural language plan validates the local form', () => {

@@ -60,6 +60,11 @@ export function getAiConfig(): AiConfig {
     };
 }
 
+/** Server-side check: is any supported model key configured? */
+export function isAiConfigured(): boolean {
+    return !!getAiConfig().key;
+}
+
 export type AiErrorCode =
     | 'ai_not_configured'
     | 'ai_input_too_large'
