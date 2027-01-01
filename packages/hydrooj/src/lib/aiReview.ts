@@ -332,7 +332,7 @@ export function applyFinalScores(tdoc: any, rows: any[], tsdocs: any[], overlay:
     if (idxUser < 0 || idxTotal < 0 || header.length < problemStart + nProblems) return rows;
     const tsByUid = new Map(tsdocs.map((ts) => [String(ts.uid), ts]));
     const newHeader = header.concat(
-        { type: 'string', value: '机器总分' }, { type: 'string', value: '调整分' }, { type: 'string', value: '最终总分' },
+        { type: 'string', value: '初始总分' }, { type: 'string', value: '调整分' }, { type: 'string', value: '最终总分' },
     );
     const data: { row: any[]; total: number; unrank: boolean; sourceOrder: number }[] = [];
     for (let r = 1; r < rows.length; r++) {
@@ -354,7 +354,7 @@ export function applyFinalScores(tdoc: any, rows: any[], tsdocs: any[], overlay:
             }
             cell.value = fmtScore(ov.finalPoints);
             cell.score = Math.round((ov.finalPoints / F) * 100) || 0;
-            cell.hover = `机器 ${fmtScore(ov.machinePoints)} + 调整 ${fmtScore(Math.max(0, adj))} = 最终 ${fmtScore(ov.finalPoints)}`;
+            cell.hover = `初始分 ${fmtScore(ov.machinePoints)} + 调整 ${fmtScore(Math.max(0, adj))} = 最终 ${fmtScore(ov.finalPoints)}`;
         }
         adjustment = round2(adjustment);
         const machineTotal = Number(ts.score || 0);
@@ -362,7 +362,7 @@ export function applyFinalScores(tdoc: any, rows: any[], tsdocs: any[], overlay:
         if (row[idxTotal]) {
             row[idxTotal].value = fmtScore(finalTotal);
             row[idxTotal].hover = adjustment
-                ? `机器总分 ${fmtScore(machineTotal)} + 调整 ${fmtScore(adjustment)} = 最终 ${fmtScore(finalTotal)}`
+                ? `初始总分 ${fmtScore(machineTotal)} + 调整 ${fmtScore(adjustment)} = 最终 ${fmtScore(finalTotal)}`
                 : (row[idxTotal].hover || '');
         }
         row.push(

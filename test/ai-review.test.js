@@ -35,7 +35,7 @@ test('AI review settings: defaults, 30/50/70, consent and XCPC exclusion', () =>
     assert.equal(prev.conversionPercent, 50);
 });
 
-test('coverage formula uses test-case count and adds to the machine score', () => {
+test('coverage formula uses test-case count and adds to the initial score', () => {
     const input = { fullScore: 10, actualCoverage: 0.3, coverageCeilingPercent: 80, conversionPercent: 50, pPercent: 90 };
     assert.equal(computeAdjustment(input), 2.25);
     assert.equal(computeFinalScore(3, input), 5.25);
@@ -101,7 +101,9 @@ test('scoreboard projection: confirmed adjustment, new columns, re-rank', () => 
     const overlay = { '2/1': { uid: 2, pid: 1, rid: 'r2', versionKey: 'v2', machinePoints: 5, finalPoints: 8, adjustment: 3, decision: 'set-p', finalPPercent: 100 } };
     applyFinalScores(tdoc, rows, tsdocs, overlay);
     assert.equal(rows[0].length, 8);
-    assert.equal(rows[0][5].value, '机器总分');
+    assert.equal(rows[0][5].value, '初始总分');
+    assert.match(rows[2][3].hover, /^初始分 5 \+ 调整 3 = 最终 8$/);
+    assert.equal(rows[2][2].hover, '初始总分 15 + 调整 3 = 最终 18');
     assert.equal(rows[1][1].raw, 1);
     assert.equal(rows[1][2].value, '20');
     assert.equal(rows[1][5].value, '20');
