@@ -62,7 +62,7 @@
         </label>
         <div class="prompt-actions">
           <button class="primary rounded button" type="submit" name="action" value="save">保存模板</button>
-          {% if item.custom %}<button class="rounded button" type="submit" name="action" value="reset">恢复默认模板</button>{% endif %}
+          {% if item.custom %}<button class="primary rounded button" type="submit" name="action" value="reset">恢复默认模板</button>{% endif %}
           <span class="supplementary prompt-status">{% if item.custom %}当前使用自定义模板 · 更新于 {{ item.updatedAt }}{% else %}当前使用默认模板{% endif %}</span>
         </div>
       </form>
@@ -74,14 +74,14 @@
           </label>
           <div class="prompt-actions">
             <input type="file" class="prompt-import-file" accept=".txt,.md,.json,text/plain,application/json">
-            <button class="rounded button prompt-import" type="button">校验并预览导入</button>
+            <button class="primary rounded button prompt-import" type="button">校验并预览导入</button>
           </div>
           <label class="prompt-field">按我的偏好生成（最多 500 字）
             <input class="textbox prompt-pref" type="text" maxlength="500" placeholder="例如：更看重边界用例，理由写得更短">
           </label>
           <label class="prompt-consent-label"><input class="prompt-consent" type="checkbox"> 同意调用 AI 服务生成本模板（会产生模型费用）</label>
           <div class="prompt-actions">
-            <button class="rounded button prompt-generate" type="button" {% if not configured %}disabled{% endif %}>生成并预览</button>
+            <button class="primary rounded button prompt-generate" type="button" {% if not configured %}disabled{% endif %}>生成并预览</button>
             <span class="supplementary">{% if not configured %}未配置模型密钥，生成不可用，可先使用导入{% else %}生成会按上方「用于 / 模型收到 / 必须输出」对齐，不会写成无关提示词{% endif %}</span>
           </div>
           <div class="prompt-tool-status" role="status"></div>
@@ -90,7 +90,7 @@
             <pre class="prompt-diff"></pre>
             <div class="prompt-actions">
               <button class="primary rounded button prompt-adopt" type="button">采用并保存</button>
-              <button class="rounded button prompt-discard" type="button">放弃</button>
+              <button class="primary rounded button prompt-discard" type="button">放弃</button>
             </div>
           </div>
         </div>

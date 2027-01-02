@@ -22,10 +22,10 @@
       {% include "partials/problem_files.html" %}
       {% if not reference and (handler.user.own(pdoc) or handler.user.hasPerm(perm.PERM_READ_PROBLEM_DATA) or handler.user.hasPriv(PRIV.PRIV_READ_PROBLEM_DATA)) %}
         <div class="section__body">
-          <button class="rounded button" name="download_selected">{{ _('Download Selected') }}</button>
+          <button class="primary rounded button" name="download_selected">{{ _('Download Selected') }}</button>
           {% if handler.user.own(pdoc, perm.PERM_EDIT_PROBLEM_SELF) or handler.user.hasPerm(perm.PERM_EDIT_PROBLEM) %}
-            <button class="rounded button" name="remove_selected">{{ _('Remove Selected') }}</button>
-            <button class="rounded button" name="rename_selected">{{ _('Rename Selected') }}</button>
+            <button class="primary rounded button" name="remove_selected">{{ _('Remove Selected') }}</button>
+            <button class="primary rounded button" name="rename_selected">{{ _('Rename Selected') }}</button>
           {% endif %}
         </div>
       {% endif %}
@@ -53,7 +53,7 @@
               name:'std',
               help_text:'A standard program is a program that solves the problem. It should output answer to stdout.'
             }) }}
-            <button class="rounded button" name="generate_testdata">{{ _('Generate') }}</button>
+            <button class="primary rounded button" name="generate_testdata">{{ _('Generate') }}</button>
         {% else %}
           {{ nothing.render('Generate testdata is not supported for this problem type.') }}
         {% endif %}
@@ -76,10 +76,10 @@
       {% set can_edit = (handler.user.own(pdoc, perm.PERM_EDIT_PROBLEM_SELF) or handler.user.hasPerm(perm.PERM_EDIT_PROBLEM)) and not reference %}
       {% include "partials/problem_files.html" %}
       <div class="section__body">
-        <button class="rounded button" name="download_selected">{{ _('Download Selected') }}</button>
+        <button class="primary rounded button" name="download_selected">{{ _('Download Selected') }}</button>
         {% if (handler.user.own(pdoc, perm.PERM_EDIT_PROBLEM_SELF) or handler.user.hasPerm(perm.PERM_EDIT_PROBLEM)) and not reference %}
-          <button class="rounded button" name="remove_selected">{{ _('Remove Selected') }}</button>
-          <button class="rounded button" name="rename_selected">{{ _('Rename Selected') }}</button>
+          <button class="primary rounded button" name="remove_selected">{{ _('Remove Selected') }}</button>
+          <button class="primary rounded button" name="rename_selected">{{ _('Rename Selected') }}</button>
         {% endif %}
       </div>
     </div>

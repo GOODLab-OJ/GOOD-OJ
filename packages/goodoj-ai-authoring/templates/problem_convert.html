@@ -23,12 +23,12 @@
           <option value="">请选择</option>
           <option value="2">基础</option><option value="4">简单</option><option value="6">中等</option><option value="9">困难</option>
         </select></label>
-        <button class="rounded button" type="button" id="transform">AI 整理为中文题面</button>
+        <button class="primary rounded button" type="button" id="transform">AI 整理为中文题面</button>
         <button class="primary rounded button" type="button" id="convert-zip">下载 Hydro ZIP</button>
         <button class="primary rounded button" type="button" id="import-zip">确认导入为隐藏题</button>
         <p id="feedback" role="status" style="white-space:pre-wrap"></p>
         <details id="proposal" hidden><summary>预览 AI 改写</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere" id="convert-diff"></div>建议全文
-          <pre style="white-space:pre-wrap"></pre><button type="button" class="button" id="accept-text">采用改写</button>
+          <pre style="white-space:pre-wrap"></pre><button type="button" class="primary button" id="accept-text">采用改写</button>
         </details>
       </form>
       {% include 'partials/verify_cases.html' %}
@@ -41,7 +41,7 @@
     <p>2. 缺题面时先粘贴文本。AI 只接收经确认的标题和题面。{% if not configured %}尚未配置密钥，可以手动编辑。{% endif %}</p>
     <p>3. 核对题目后直接导入隐藏题，或下载 ZIP 备份。转换会重新编号测试点，采用普通评测、2 秒、256 MB。特殊评测及原分组配置不会保留。</p>
     <p>单包 8 MB，单文件 2 MB，最多 48 对。只转换有权使用的题目。</p>
-    <button id="template" type="button" class="button rounded">下载单题模板</button>
+    <button id="template" type="button" class="primary button rounded">下载单题模板</button>
     <a href="{{ url('problem_import_hydro') }}">导入 Hydro ZIP →</a>
   </div>
 </div></div></div>

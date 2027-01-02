@@ -42,6 +42,7 @@
   #ai-review-app .ai-detail-value { white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.8; }
   #ai-review-app .ai-detail-kv { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   #ai-review-app .ai-detail-section-title { font-weight: 700; margin: 14px 0 6px; }
+  .ai-review-actions .button.is-active-tab { background:#2277ba; box-shadow:inset 0 0 0 2px rgba(255,255,255,.45) }
 </style>
 <div class="row">
   <div class="medium-12 columns">
@@ -62,10 +63,10 @@
       <div class="section__header">
         <h1 class="section__title">AI 辅助判题 · {{ tdoc.title }}</h1>
         <div class="section__tools">
-          <a class="button" href="{{ url('contest_manage', tid=tdoc.docId) }}">返回考试管理</a>
+          <a class="primary button" href="{{ url('contest_manage', tid=tdoc.docId) }}">返回考试管理</a>
           {% if canExportGrades %}
-          <a class="button" href="{{ url('contest_scoreboard', tid=tdoc.docId) }}">成绩表</a>
-          <a class="button" href="{{ url('contest_review_audit', tid=tdoc.docId) }}?format=csv">导出改分记录</a>
+          <a class="primary button" href="{{ url('contest_scoreboard', tid=tdoc.docId) }}">成绩表</a>
+          <a class="primary button" href="{{ url('contest_review_audit', tid=tdoc.docId) }}?format=csv">导出改分记录</a>
           {% endif %}
         </div>
       </div>
@@ -74,14 +75,14 @@
         <p class="supplementary ai-review-description">AI 只给方法、覆盖上限 c 和建议 p；给分尺度会写进发给外部 AI 的评分提示词，影响它对 p 的建议。阅卷老师敲定 p 后，后端按 Δ = 题目满分 × max(0, c − a) × k × p 计算；未确认前成绩表继续使用初始分。</p>
         <p class="supplementary ai-review-rule" id="ai-review-rule-note">折算率 k：<b id="ai-review-k"></b>　给分尺度：<b id="ai-review-strictness"></b></p>
         <div class="ai-review-actions">
-          <button class="button rounded" data-state="suggested" id="tab-suggested">建议补分 <span id="count-suggested"></span></button>
-          <button class="button rounded" data-state="adopted" id="tab-adopted">已采纳 <span id="count-adopted"></span></button>
-          <button class="button rounded" data-state="kept" id="tab-kept">保留初始分 <span id="count-kept"></span></button>
-          <button class="button rounded" data-state="failed">分析失败 <span id="count-failed"></span></button>
-          <button class="button rounded" data-state="pending">处理中 <span id="count-processing"></span></button>
-          <button class="button rounded" data-state="unreviewed" id="tab-unreviewed">未批改 <span id="count-unreviewed"></span></button>
-          <button class="button rounded" id="open-rubric">查看本卷评分依据</button>
-          {% if canManageAssignees %}<button class="button rounded" id="open-assignees">阅卷分配</button>{% endif %}
+          <button class="primary button rounded" data-state="suggested" id="tab-suggested">建议补分 <span id="count-suggested"></span></button>
+          <button class="primary button rounded" data-state="adopted" id="tab-adopted">已采纳 <span id="count-adopted"></span></button>
+          <button class="primary button rounded" data-state="kept" id="tab-kept">保留初始分 <span id="count-kept"></span></button>
+          <button class="primary button rounded" data-state="failed">分析失败 <span id="count-failed"></span></button>
+          <button class="primary button rounded" data-state="pending">处理中 <span id="count-processing"></span></button>
+          <button class="primary button rounded" data-state="unreviewed" id="tab-unreviewed">未批改 <span id="count-unreviewed"></span></button>
+          <button class="primary button rounded" id="open-rubric">查看本卷评分依据</button>
+          {% if canManageAssignees %}<button class="primary button rounded" id="open-assignees">阅卷分配</button>{% endif %}
         </div>
         <div class="ai-review-filters">
           <label>题号 <select class="select" id="filter-pid"><option value="">全部</option>{% for pid in tdoc.pids %}<option value="{{ pid }}">#{{ pid }}</option>{% endfor %}</select></label>
@@ -91,7 +92,7 @@
             <option value="complexity">复杂度过高</option><option value="runtime_error">运行错误</option>
             <option value="partial_implementation">实现不完整</option><option value="other">其他</option>
             <option value="uncertain">无法确定</option></select></label>
-          <button class="button rounded" id="apply-filter">筛选</button>
+          <button class="primary button rounded" id="apply-filter">筛选</button>
         </div>
         <div id="ai-review-message" role="status" style="white-space:pre-wrap;color:#34778b;margin:8px 0"></div>
         <div style="overflow:auto">
@@ -109,9 +110,9 @@
         </div>
         <div class="ai-review-actions" id="bulk-toolbar">
           <button class="primary button rounded" id="bulk-accept" hidden>采纳勾选建议</button>
-          <button class="button rounded" id="bulk-keep" hidden>勾选项保留初始分</button>
-          <button class="button rounded" id="bulk-undo" hidden>撤销勾选题目</button>
-          <button class="button rounded" id="bulk-retry" hidden>重试失败项</button>
+          <button class="primary button rounded" id="bulk-keep" hidden>勾选项保留初始分</button>
+          <button class="primary button rounded" id="bulk-undo" hidden>撤销勾选题目</button>
+          <button class="primary button rounded" id="bulk-retry" hidden>重试失败项</button>
           <span class="supplementary" id="selection-count"></span>
         </div>
         <div id="rubric-panel" hidden>
@@ -125,7 +126,7 @@
           <div class="row" style="margin-top:12px">
             <div class="columns medium-3"><label>教师 UID <input class="textbox" id="assignee-uid" type="number" min="1"></label></div>
             <div class="columns medium-6"><label>分配题号（逗号分隔）<input class="textbox" id="assignee-pids" value="{{ tdoc.pids|join(',') }}"></label></div>
-            <div class="columns medium-3"><label>&nbsp;<button class="button rounded" id="save-assignee">保存分配</button></label></div>
+            <div class="columns medium-3"><label>&nbsp;<button class="primary button rounded" id="save-assignee">保存分配</button></label></div>
           </div>
           <div id="assignee-message" role="status"></div>
         </div>
@@ -174,7 +175,7 @@
       + '<td class="ai-p-cell">' + (it.analysis ? '<div class="ai-p-suggest">' + esc(deltaText) + '</div><div class="ai-p-row"><input type="number" class="textbox ai-p-input" min="0" max="100" step="1" value="' + esc(p) + '"><span>%</span></div><div class="ai-p-estimate">按此 p 预计最终 ' + esc(fmt(previewFinal(it, Number(p || 0)))) + '</div>' : '—') + '</td>'
       + '<td class="ai-reason-cell">' + esc(it.analysis ? it.analysis.reason : (it.lastError ? it.lastError.message : '')) + '</td>'
       + '<td class="ai-status-cell">' + esc(status) + '</td>'
-      + '<td class="ai-op-cell">' + (it.state === 'analyzed' ? '<div class="ai-op-buttons"><button class="button compact ai-view-btn">查看代码</button><button class="button compact ai-set-p-btn">按我的 p 计算</button></div>' : (it.state === 'failed' ? '可勾选后重试' : '') ) + '</td>'
+      + '<td class="ai-op-cell">' + (it.state === 'analyzed' ? '<div class="ai-op-buttons"><button class="primary button compact ai-view-btn">查看代码</button><button class="primary button compact ai-set-p-btn">按我的 p 计算</button></div>' : (it.state === 'failed' ? '可勾选后重试' : '') ) + '</td>'
       + '</tr><tr class="ai-detail-row" data-detail-for="' + esc(it.id) + '" hidden><td colspan="8" class="ai-detail"></td></tr>';
   }
   async function loadList() {
@@ -276,7 +277,7 @@
     setShown($('bulk-retry'), canRetry);
     $('bulk-toolbar').style.display = (canReview || canUndo || canRetry) ? '' : 'none';
     document.querySelectorAll('[data-state]').forEach((b) => {
-      b.classList.toggle('primary', b.dataset.state === state.tab);
+      b.classList.toggle('is-active-tab', b.dataset.state === state.tab);
     });
   }
   function bindOnce() {

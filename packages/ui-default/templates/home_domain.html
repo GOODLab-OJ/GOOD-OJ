@@ -10,7 +10,7 @@
     {% if handler.user.hasPriv(model.builtin.PRIV.PRIV_USER_PROFILE) %}
       <button class="primary rounded button nojs--hide" id="join-domain-button"><span class="icon icon-add"></span> {{ _('Join Domain') }}</button>
     {% endif %}
-      <a class="tool-button" href="{{ url('wiki_help', anchor='domain') }}"><span class="icon icon-help"></span> {{ _("What's domain?") }}</a>
+      <a class="primary tool-button" href="{{ url('wiki_help', anchor='domain') }}"><span class="icon icon-help"></span> {{ _("What's domain?") }}</a>
     </div>
   </div>
   <div class="section__body no-padding">

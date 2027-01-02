@@ -5,12 +5,12 @@
   <label>语言<select class="select" id="verify-lang"><option value="py">Python 3</option><option value="cc">C++17</option></select></label>
   <label>教师参考程序<textarea id="verify-code" class="textbox" style="height:150px;font-family:monospace"></textarea></label>
   {% if pdoc %}
-  <button class="button compact" type="button" id="ref-load">读取我的程序</button>
-  <button class="button compact" type="button" id="ref-save">保存我的程序</button>
+  <button class="primary button compact" type="button" id="ref-load">读取我的程序</button>
+  <button class="primary button compact" type="button" id="ref-save">保存我的程序</button>
   {% endif %}
-  <button class="button rounded" type="button" id="verify-run">运行参考程序</button>
+  <button class="primary button rounded" type="button" id="verify-run">运行参考程序</button>
   <pre id="verify-result" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto"></pre>
-  <button class="button rounded" type="button" id="verify-save" disabled>已核对，下载用例 ZIP</button>
+  <button class="primary button rounded" type="button" id="verify-save" disabled>已核对，下载用例 ZIP</button>
   <button type="button" class="primary rounded button" id="verify-adopt" style="display:none">核对后直接添加测试点</button>
   <p>支持普通数字编号的用例。自动去重并与已有答案比对，15 分钟内可确认添加。自定义配置请下载后手动导入。</p>
   <p>解压后可在题目「测试数据」中添加文件，请检查同名文件和测试点配置。</p>

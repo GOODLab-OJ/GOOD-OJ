@@ -17,8 +17,8 @@
   {% if not releaseState.drafts and not releaseState.judging %}
   <button id="release" class="primary rounded button">{{ '重新发布' if tdoc.publishedAt else '复核并发布成绩' }}</button>
   {% endif %}
-  {% if releaseState.failed %}<button id="retry" class="button">重试失败的交卷</button>{% endif %}
-  {% if tdoc.publishedAt %}<button class="rounded button" id="withdraw">撤回成绩</button>{% endif %}
+  {% if releaseState.failed %}<button id="retry" class="primary button">重试失败的交卷</button>{% endif %}
+  {% if tdoc.publishedAt %}<button class="primary rounded button" id="withdraw">撤回成绩</button>{% endif %}
   <span id="release-message" role="status"></span>
 </div></section></div></div>
 <script>
@@ -39,19 +39,19 @@ for (const action of ['release','withdraw','retry']) {
       {{ tdoc.title }}&nbsp;&nbsp;
       {%- set exportFormats = ['HTML', 'CSV', 'Ghost'] if handler.user.hasPerm(perm.PERM_VIEW_RECORD) else ['HTML', 'CSV'] -%}
       {%- for ext in exportFormats -%}
-        <a class="button" target="_blank" href="{{ url(type + '_scoreboard_view', tid=tdoc.docId, view=ext.toLowerCase()) }}">
+        <a class="primary button" target="_blank" href="{{ url(type + '_scoreboard_view', tid=tdoc.docId, view=ext.toLowerCase()) }}">
           <span class="icon icon-download"></span> {{ _('Export as {0}').format(ext) }}
         </a>
       {%- endfor -%}
       {% for id, name in availableViews %}{% if not ['html', 'csv', 'default', 'ghost'].includes(id) %}
-        <a class="button" target="_blank" href="{{ url(type + '_scoreboard_view', tid=tdoc.docId, view=id) }}">
+        <a class="primary button" target="_blank" href="{{ url(type + '_scoreboard_view', tid=tdoc.docId, view=id) }}">
           <span class="icon icon-copy"></span> {{ _(name) }}
         </a>
       {% endif %}{% endfor %}
       {% if model.contest.isDone(tdoc) and tdoc.lockAt and handler.user.own(tdoc) and not tdoc.unlocked %}
         <form method="POST">
           <input type="hidden" name="operation" value="unlock">
-          <button type="submit" class="button">
+          <button type="submit" class="primary button">
             <span class="icon icon-feeling-lucky"></span> {{ _('Unlock scoreboard') }}
           </button>
         </form>

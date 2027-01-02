@@ -33,11 +33,11 @@
                 {{ _('Update') if ddoc else _('Create') }} (Ctrl+Enter)
               </button>
             {% if ddoc and (handler.user.hasPriv(PRIV.PRIV_EDIT_SYSTEM) or handler.user.own(ddoc)) %}
-              <button name="operation" value="delete" type="submit" class="rounded button">
+              <button name="operation" value="delete" type="submit" class="primary rounded button">
                 {{ _('Delete') }}
               </button>
             {% endif %}
-            <button type="button" class="rounded button" onclick="window.history.go(-1)">
+            <button type="button" class="primary rounded button" onclick="window.history.go(-1)">
               {{ _('Cancel') }}
             </button>
           </div></div>

@@ -31,7 +31,7 @@
     </div>
     <div class="media__right middle">
       <div class="section__body">
-        <a href="{{ url('contest_detail', tid=tdoc.docId) }}" class="detail-button">{{ _('View Details') }}</a>
+        <a href="{{ url('contest_detail', tid=tdoc.docId) }}" class="primary detail-button">{{ _('View Details') }}</a>
         <div class="typo text-center">
           {% if tsdict[tdoc.docId].attend %}
             <p><span class="icon icon-check"></span> {{ _('Attended') }}</p>
@@ -77,7 +77,7 @@
                 {% endif %}
               {%- endfor -%}
             </select>
-            <button type="submit" class="button hasjs--hide">
+            <button type="submit" class="primary button hasjs--hide">
               {{ _('Search') }}
             </button>
           </form>
@@ -138,7 +138,7 @@
       </div>
       <div class="section__body">
         <p><a href="{{ url('paper_main') }}" class="expanded primary button">智能组卷并发布</a></p>
-        <p><a href="{{ url('contest_create') }}" class="expanded button">手动创建考试</a></p>
+        <p><a href="{{ url('contest_create') }}" class="primary expanded button">手动创建考试</a></p>
       </div>
     </div>
   {% endif %}

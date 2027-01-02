@@ -79,9 +79,9 @@
           <select id="history" class="select" style="max-width:100%"></select>
           <div id="history-info" class="supplementary"></div>
           <div class="paper-actions">
-            <button class="button compact" id="restore">打开版本</button>
-            <button class="button compact" id="reuse">复用为新试卷</button>
-            <button class="button compact" id="delete-version">移除此版本</button>
+            <button class="primary button compact" id="restore">打开版本</button>
+            <button class="primary button compact" id="reuse">复用为新试卷</button>
+            <button class="primary button compact" id="delete-version">移除此版本</button>
           </div>
           <div id="library-status" role="status"></div>
         </details>
@@ -93,7 +93,7 @@
             {% for level in levels %}<label>{{ level }}<input class="textbox quantity" type="number" min="0" max="12" value="1"></label>{% endfor %}
           </div>
           <div class="paper-actions">
-            <button class="button compact" id="apply-counts">按题量重建</button>
+            <button class="primary button compact" id="apply-counts">按题量重建</button>
             <span class="paper-note supplementary">共 1 至 12 题，按难度分配总分，可逐题修改。</span>
           </div>
           <div id="count-status" role="status"></div>
@@ -101,8 +101,8 @@
         <div id="slots"></div>
         <div class="paper-actions" style="margin-top:16px">
           <button class="primary button rounded" id="generate" {% if not configured %}disabled{% endif %}>AI 智能组卷</button>
-          <button class="button rounded" id="add-slot">＋ 添加题目</button>
-          <button class="button rounded" id="save-paper">保存试卷</button>
+          <button class="primary button rounded" id="add-slot">＋ 添加题目</button>
+          <button class="primary button rounded" id="save-paper">保存试卷</button>
           <span id="version-label" class="supplementary">未保存</span>
         </div>
         <div id="paper-status" role="status"></div>
@@ -159,11 +159,11 @@
       <label class="paper-choice">题目预览<select class="select choice"></select></label>
       <div class="paper-actions">
         <label class="lock-box"><input type="checkbox" class="lock"> 锁定</label>
-        <button class="button compact swap">换题</button>
-        <button class="button compact remove">移除</button>
+        <button class="primary button compact swap">换题</button>
+        <button class="primary button compact remove">移除</button>
       </div>
     </div>
-    <div class="preview"><button class="button compact up" title="上移">↑</button><button class="button compact down" title="下移">↓</button> <a class="detail" target="_blank" rel="noopener"></a></div>
+    <div class="preview"><button class="primary button compact up" title="上移">↑</button><button class="primary button compact down" title="下移">↓</button> <a class="detail" target="_blank" rel="noopener"></a></div>
     <div class="analysis" hidden></div>
   </div>
 </template>

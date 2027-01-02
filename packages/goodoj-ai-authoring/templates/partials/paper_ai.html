@@ -6,7 +6,7 @@
           <div class="paper-note supplementary">难度、指定知识点及锁定题优先。历史范围为我在当前域最近开考的 20 场组卷考试。</div>
           <div class="paper-head">
             <label for="note">补充要求（可选）</label>
-            <button class="button compact" id="plan" {% if not configured %}disabled{% endif %}>按描述填表</button>
+            <button class="primary button compact" id="plan" {% if not configured %}disabled{% endif %}>按描述填表</button>
           </div>
           <textarea id="note" rows="2" maxlength="500" class="textbox" placeholder="例如，90 分钟，侧重组数和排序，避免重复解法。"></textarea>
           <label><input id="excerpts" type="checkbox"> 允许附加题面摘录（每题最多 320 字，帮助判断解法）</label>

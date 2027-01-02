@@ -25,19 +25,19 @@
     <div class="section__body">
       {% if handler.user.hasPerm(perm.PERM_VIEW_CONTEST) %}
         <a class="primary rounded button" href="{{ url('contest_main') }}">{{ '考试管理' if teacher else '我的考试' }}</a>
-        {% if not teacher %}<a class="rounded button" href="{{ url('exam_records') }}">提交记录</a>{% endif %}
+        {% if not teacher %}<a class="primary rounded button" href="{{ url('exam_records') }}">提交记录</a>{% endif %}
       {% else %}
         <p>当前账号没有查看考试的权限，请联系管理员。</p>
       {% endif %}
       {% if teacher and handler.user.hasPerm(perm.PERM_CREATE_CONTEST) %}
-        <a class="rounded button" href="{{ url('paper_main') }}">智能组卷</a>
-        <a class="rounded button" href="{{ url('contest_create') }}">创建考试</a>
+        <a class="primary rounded button" href="{{ url('paper_main') }}">智能组卷</a>
+        <a class="primary rounded button" href="{{ url('contest_create') }}">创建考试</a>
       {% endif %}
       {% if teacher and handler.user.hasPerm(perm.PERM_VIEW_CONTEST) %}
-        <a class="rounded button" href="{{ url('prompt_templates') }}">AI 提示词模板</a>
+        <a class="primary rounded button" href="{{ url('prompt_templates') }}">AI 提示词模板</a>
       {% endif %}
       {% if teacher and handler.user.hasPerm(perm.PERM_VIEW_PROBLEM) %}
-        <a class="rounded button" href="{{ url('problem_main') }}">题库管理</a>
+        <a class="primary rounded button" href="{{ url('problem_main') }}">题库管理</a>
       {% endif %}
     </div>
   </section>

@@ -19,9 +19,9 @@
           <div class="section__tools">
             <button type="submit" class="primary button"><span class="icon icon-filter"></span> {{ _('Filter') }}</button>
             {% if handler.user.hasPerm(perm.PERM_VIEW_RECORD) %}
-              <a href="{{ url('record_main') }}" class="button">{{ _('Reset') }}</a>
+              <a href="{{ url('record_main') }}" class="primary button">{{ _('Reset') }}</a>
             {% else %}
-              <a href="{{ url('record_main', query={tid:filterTid, uidOrName:handler.user._id}) }}" class="button">{{ _('Reset') }}</a>
+              <a href="{{ url('record_main', query={tid:filterTid, uidOrName:handler.user._id}) }}" class="primary button">{{ _('Reset') }}</a>
             {% endif %}
           </div>
         </div>

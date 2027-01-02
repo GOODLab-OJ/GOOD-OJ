@@ -58,7 +58,7 @@
                   <p>{{ platform.name }}: {{ relation.id }}</p>
                 </div>
                 <div class="media__right medium">
-                  <button type="submit" name="platform" value="{{ relation.platform }}" class="rounded button">{{ _('Unlink') }}</button>
+                  <button type="submit" name="platform" value="{{ relation.platform }}" class="primary rounded button">{{ _('Unlink') }}</button>
                 </div>
               </div>
             </li>
@@ -77,7 +77,7 @@
                     <p>{{ method.name }}</p>
                   </div>
                   <div class="media__right">
-                    <button type="submit" name="platform" value="{{ method.id }}" class="rounded button">{{ _('Link') }}</button>
+                    <button type="submit" name="platform" value="{{ method.id }}" class="primary rounded button">{{ _('Link') }}</button>
                   </div>
                   </div>
                 </li>
@@ -112,7 +112,7 @@
               <div class="media__right medium">
                 <form method="POST">
                   <input type="hidden" name="operation" value="disable_tfa">
-                  <input type="submit" value="{{ _('Remove') }}" class="rounded button">
+                  <input type="submit" value="{{ _('Remove') }}" class="primary rounded button">
                 </form>
               </div>
             </div>
@@ -133,7 +133,7 @@
                 <form method="POST">
                   <input type="hidden" name="id" value="{{ authenticator.credentialID.buffer.toString('base64') }}">
                   <input type="hidden" name="operation" value="disable_authn">
-                  <input type="submit" value="{{ _('Remove') }}" class="rounded button">
+                  <input type="submit" value="{{ _('Remove') }}" class="primary rounded button">
                 </form>
               </div>
             </div>
@@ -175,7 +175,7 @@
                 <form method="post">
                   <input type="hidden" name="operation" value="delete_token">
                   <input type="hidden" name="tokenDigest" value="{{ session._id }}">
-                  <input type="submit" value="{{ _('Logout This Session') }}" class="rounded button">
+                  <input type="submit" value="{{ _('Logout This Session') }}" class="primary rounded button">
                 </form>
               </div>
               {% endif %}
