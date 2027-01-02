@@ -1,109 +1,145 @@
 {% extends "layout/basic.html" %}
 {% block content %}
 <style>
-.ai-prompt-page .prompt-lead { margin: 0; font-size: 14px; line-height: 1.8; }
-.ai-prompt-page .prompt-help { margin-top: 8px; font-size: 12px; line-height: 1.7; }
-.ai-prompt-page .prompt-help summary { width: max-content; cursor: pointer; }
-.ai-prompt-page .prompt-help p { margin: 6px 0 0; }
-.ai-prompt-page .prompt-description { margin: 0; font-size: 14px; line-height: 1.75; }
-.ai-prompt-page .prompt-vars { margin: 4px 0 0; font-size: 12px; line-height: 1.7; }
-.ai-prompt-page .prompt-vars code { font-size: inherit; }
-.ai-prompt-page .prompt-field { display: block; margin: 14px 0 0; }
-.ai-prompt-page .prompt-field textarea { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; font-family: Consolas, monospace !important; font-size: 13px !important; line-height: 1.7 !important; resize: vertical; }
-.ai-prompt-page .prompt-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
-.ai-prompt-page .prompt-actions .button { margin: 0; }
-.ai-prompt-page .prompt-status { line-height: 1.6; }
-.ai-prompt-page .prompt-contract { margin: 10px 0 0; padding: 8px 12px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; font-size: 12px; line-height: 1.9; }
-.ai-prompt-page .prompt-contract code { font-size: 12px; }
-.ai-prompt-page .prompt-contract ul { margin: 6px 0 0; padding-left: 20px; }
-.ai-prompt-page .prompt-contract summary { width: max-content; cursor: pointer; }
-.ai-prompt-page .prompt-tools { margin-top: 14px; font-size: 13px; }
-.ai-prompt-page .prompt-tools > summary { cursor: pointer; }
-.ai-prompt-page .prompt-tools-body { margin-top: 10px; }
-.ai-prompt-page .prompt-pref { display: block; width: 100%; margin-top: 6px; }
-.ai-prompt-page .prompt-consent-label { display: block; margin-top: 10px; font-size: 13px; }
-.ai-prompt-page .prompt-tool-status { margin-top: 8px; font-size: 12px; line-height: 1.7; }
+.ai-prompt-page .pt-wrap { font-size: 13px; line-height: 1.7; }
+.ai-prompt-page .pt-wrap [hidden] { display: none !important; }
+.ai-prompt-page .pt-title { font-size: 15px; font-weight: 500; margin: 0; }
+.ai-prompt-page .pt-sub { font-size: 13px; margin: 6px 0 0; }
+.ai-prompt-page .pt-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
+.ai-prompt-page .pt-list, .ai-prompt-page .pt-detail { border: 1px solid rgba(128,128,128,.3); border-radius: 12px; }
+.ai-prompt-page .pt-list { padding: 8px; }
+.ai-prompt-page .pt-group { font-size: 13px; font-weight: 500; padding: 8px 10px 4px; }
+.ai-prompt-page .pt-item { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 9px 10px; margin: 2px 0; font-size: 14px; font-weight: 500; cursor: pointer; }
+.ai-prompt-page .pt-item:hover { background: rgba(128,128,128,.1); }
+.ai-prompt-page .pt-item.on { background: rgba(95,159,214,.14); color: #2277ba; border-color: rgba(95,159,214,.6); }
+.ai-prompt-page .pt-details { min-width: 0; }
+.ai-prompt-page .pt-detail { padding: 16px 20px; }
+.ai-prompt-page .pt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ai-prompt-page .pt-h2 { font-size: 14px; font-weight: 500; margin: 0; }
+.ai-prompt-page .pt-badge { font-size: 12px; background: rgba(95,159,214,.14); color: #2277ba; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+.ai-prompt-page .pt-lead { font-size: 13px; margin: 8px 0 0; }
+.ai-prompt-page .pt-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 14px; }
+.ai-prompt-page .pt-fact { background: rgba(128,128,128,.08); border-radius: 8px; padding: 10px 12px; }
+.ai-prompt-page .pt-fact .k { font-size: 12px; }
+.ai-prompt-page .pt-fact .v { font-size: 13px; margin-top: 4px; }
+.ai-prompt-page .pt-tips-box { margin-top: 10px; }
+.ai-prompt-page .pt-tips { font-size: 13px; margin: 8px 0 0; padding-left: 18px; }
+.ai-prompt-page .pt-tips li { margin: 3px 0; }
+.ai-prompt-page .pt-tech { font-size: 12px; margin-top: 12px; border-top: 1px solid rgba(128,128,128,.3); padding-top: 10px; line-height: 1.9; }
+.ai-prompt-page .pt-tech summary { width: max-content; cursor: pointer; }
+.ai-prompt-page .pt-tech code { font-size: 12px; }
+.ai-prompt-page .pt-tech ul { margin: 6px 0 0; padding-left: 20px; }
+.ai-prompt-page .pt-label { display: block; font-size: 12px; margin-top: 12px; }
+.ai-prompt-page .prompt-instructions { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-family: Consolas, monospace !important; font-size: 13px !important; line-height: 1.7 !important; resize: vertical; }
+.ai-prompt-page .pt-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }
+.ai-prompt-page .pt-actions .button { margin: 0; font-size: 13px; }
+.ai-prompt-page .pt-actions .supplementary { font-size: 12px; }
+.ai-prompt-page .pt-tools { font-size: 13px; margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; background: rgba(128,128,128,.06); }
+.ai-prompt-page .pt-tools textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font-size: 13px; line-height: 1.7; resize: vertical; }
+.ai-prompt-page .prompt-pref { display: block; width: 100%; margin-top: 4px; font-size: 13px; }
+.ai-prompt-page .pt-consent-label { display: block; font-size: 12px; margin-top: 8px; }
+.ai-prompt-page .prompt-tool-status { font-size: 12px; line-height: 1.7; margin-top: 8px; }
 .ai-prompt-page .prompt-changes { font-size: 12px; line-height: 1.7; }
 .ai-prompt-page .prompt-diff { max-height: 260px; overflow: auto; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; line-height: 1.6; padding: 10px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; }
 .ai-prompt-page .prompt-diff del, .ai-prompt-page .prompt-diff ins { text-decoration: none; display: block; }
+.ai-prompt-page .pt-note { font-size: 12px; margin-top: 10px; line-height: 1.7; }
 </style>
-<div class="row ai-prompt-page"><div class="medium-10 medium-centered columns">
-  <section class="section">
-    <div class="section__header">
-      <h1 class="section__title">AI 提示词模板</h1>
+<div class="row ai-prompt-page"><div class="medium-12 columns pt-wrap">
+  <h1 class="pt-title">AI 提示词模板</h1>
+  <p class="pt-sub">给 AI 写一次「按我的口径来」，之后不用每次重复说。左边选一个，右边看它管什么、改内容。只影响之后新发起的操作，旧结果不重算。</p>
+  <div class="pt-grid">
+    <div class="pt-list">
+      {% for g in groups %}
+      <div class="pt-group supplementary">{{ g }}</div>
+      {% for item in items %}{% if item.ui.group == g %}
+      <button class="pt-item" type="button" data-kind="{{ item.kind }}">{{ item.ui.name }}</button>
+      {% endif %}{% endfor %}
+      {% endfor %}
     </div>
-    <div class="section__body">
-      <p class="prompt-lead">只修改<strong>当前账号</strong>的提示词；只影响之后新发起的命题或新生成的分析，不追溯已有结果。每张卡片标明它<strong>在哪个功能里生效</strong>，导入 / 生成都会按该功能的固定字段校验。</p>
-      <details class="prompt-help supplementary">
-        <summary>使用说明</summary>
-        <p>模型收到的数据、JSON 输出结构、算分与权限仍由系统控制。导入和 AI 生成只给出预览，确认后才会保存；恢复默认只删除你的自定义模板。判题模板必须保留标为「必填」的占位符。保存后要新建一场考试才能看到模板效果，旧考试不追溯。</p>
-      </details>
-    </div>
-  </section>
-
-  {% for item in items %}
-  <section class="section" data-prompt-kind="{{ item.kind }}">
-    <div class="section__header">
-      <h2 class="section__title">{{ item.title }}{% if item.custom %} <span class="supplementary">· 自定义</span>{% endif %}</h2>
-    </div>
-    <div class="section__body">
-      <p class="prompt-description">{{ item.description }}</p>
-      <div class="prompt-contract supplementary">
-        <div><strong>用于</strong>：{{ item.where }}</div>
-        <div><strong>模型收到</strong>：{% for f in item.inputs %}<code>{{ f }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</div>
-        <div><strong>必须输出</strong>：{% for f in item.outputs %}<code>{{ f }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</div>
-        {% if item.variables.length %}<div class="prompt-vars"><strong>可用占位符</strong>：{% for v in item.variables %}<code>{{ v }}</code>{% if not loop.last %}、{% endif %}{% endfor %}。保存时会替换成当前值。</div>{% endif %}
-        <details><summary>该板块的固定约束</summary><ul>{% for c in item.constraints %}<li>{{ c }}</li>{% endfor %}</ul></details>
-      </div>
-      <form method="post">
-        <input type="hidden" name="kind" value="{{ item.kind }}">
-        <label class="prompt-field">提示词指令
-          <textarea class="textbox prompt-instructions" name="instructions" rows="10" spellcheck="false">{{ item.instructions }}</textarea>
-        </label>
-        <div class="prompt-actions">
-          <button class="primary rounded button" type="submit" name="action" value="save">保存模板</button>
-          {% if item.custom %}<button class="primary rounded button" type="submit" name="action" value="reset">恢复默认模板</button>{% endif %}
-          <span class="supplementary prompt-status">{% if item.custom %}当前使用自定义模板 · 更新于 {{ item.updatedAt }}{% else %}当前使用默认模板{% endif %}</span>
+    <div class="pt-details">
+      {% for item in items %}
+      <div class="pt-detail" data-prompt-kind="{{ item.kind }}" hidden>
+        <div class="pt-head">
+          <h2 class="pt-h2">{{ item.ui.name }}</h2>
+          <span class="pt-badge">当前口径 · {% if item.custom %}自定义{% else %}默认{% endif %}模板</span>
         </div>
-      </form>
-      <details class="prompt-tools supplementary">
-        <summary>导入 / AI 生成</summary>
-        <div class="prompt-tools-body">
-          <label class="prompt-field">导入文本（.txt / .md 单条，或 .json 批量）
-            <textarea class="prompt-import-text" rows="4" spellcheck="false" placeholder="粘贴提示词文本，或选择下方文件"></textarea>
-          </label>
-          <div class="prompt-actions">
-            <input type="file" class="prompt-import-file" accept=".txt,.md,.json,text/plain,application/json">
-            <button class="primary rounded button prompt-import" type="button">校验并预览导入</button>
+        <p class="pt-lead">{{ item.ui.tag }}</p>
+        <div class="pt-facts">
+          <div class="pt-fact"><div class="k supplementary">在哪儿用</div><div class="v">{{ item.ui.use }}</div></div>
+          <div class="pt-fact"><div class="k supplementary">改完能看到</div><div class="v">{{ item.ui.effect }}</div></div>
+        </div>
+        <div class="pt-fact pt-tips-box"><div class="k supplementary">写的时候注意</div><ul class="pt-tips">{% for tip in item.ui.tips %}<li>{{ tip }}</li>{% endfor %}</ul></div>
+        <details class="pt-tech supplementary">
+          <summary>技术细节（给开发看，平时不用展开）</summary>
+          <div>用于：{{ item.where }}</div>
+          <div>模型收到：{% for f in item.inputs %}<code>{{ f }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</div>
+          <div>必须输出：{% for f in item.outputs %}<code>{{ f }}</code>{% if not loop.last %}、{% endif %}{% endfor %}</div>
+          {% if item.variables.length %}<div>可用占位符：{% for v in item.variables %}<code>{{ v }}</code>{% if not loop.last %}、{% endif %}{% endfor %}。保存时会替换成当前值。</div>{% endif %}
+          <div>该板块的固定约束</div><ul>{% for c in item.constraints %}<li>{{ c }}</li>{% endfor %}</ul>
+        </details>
+        <form method="post">
+          <input type="hidden" name="kind" value="{{ item.kind }}">
+          <label class="pt-label supplementary">提示词指令</label>
+          <textarea class="textbox prompt-instructions" name="instructions" rows="8" spellcheck="false">{{ item.instructions }}</textarea>
+          <div class="pt-actions">
+            <button class="primary rounded button" type="submit" name="action" value="save">保存模板</button>
+            {% if item.custom %}<button class="primary rounded button" type="submit" name="action" value="reset">恢复默认模板</button>{% endif %}
+            <button class="primary rounded button pt-open-tool" type="button" data-tool="import">导入</button>
+            <button class="primary rounded button pt-open-tool" type="button" data-tool="generate">按偏好让 AI 生成</button>
           </div>
-          <label class="prompt-field">按我的偏好生成（最多 500 字）
+        </form>
+        <div class="pt-tools" hidden>
+          <div class="pt-tool-import" hidden>
+            <label class="pt-label supplementary">粘贴提示词文本，或选择 .txt / .md / .json 文件（.json 可批量带 kind）</label>
+            <textarea class="prompt-import-text" rows="3" spellcheck="false" placeholder="粘贴提示词文本，或选择下方文件"></textarea>
+            <div class="pt-actions">
+              <input type="file" class="prompt-import-file" accept=".txt,.md,.json,text/plain,application/json">
+              <button class="primary rounded button prompt-import" type="button">校验并预览导入</button>
+            </div>
+          </div>
+          <div class="pt-tool-generate" hidden>
+            <label class="pt-label supplementary">按我的偏好生成（最多 500 字）</label>
             <input class="textbox prompt-pref" type="text" maxlength="500" placeholder="例如：更看重边界用例，理由写得更短">
-          </label>
-          <label class="prompt-consent-label"><input class="prompt-consent" type="checkbox"> 同意调用 AI 服务生成本模板（会产生模型费用）</label>
-          <div class="prompt-actions">
-            <button class="primary rounded button prompt-generate" type="button" {% if not configured %}disabled{% endif %}>生成并预览</button>
-            <span class="supplementary">{% if not configured %}未配置模型密钥，生成不可用，可先使用导入{% else %}生成会按上方「用于 / 模型收到 / 必须输出」对齐，不会写成无关提示词{% endif %}</span>
+            <label class="pt-consent-label"><input class="prompt-consent" type="checkbox"> 同意调用 AI 服务生成本模板（会产生模型费用）</label>
+            <div class="pt-actions">
+              <button class="primary rounded button prompt-generate" type="button" {% if not configured %}disabled{% endif %}>生成并预览</button>
+              <span class="supplementary">{% if not configured %}未配置模型密钥，生成不可用，可先使用导入{% else %}生成会按本板块口径对齐，不会写成无关提示词{% endif %}</span>
+            </div>
           </div>
           <div class="prompt-tool-status" role="status"></div>
           <div class="prompt-preview" hidden>
             <div class="prompt-changes"></div>
             <pre class="prompt-diff"></pre>
-            <div class="prompt-actions">
+            <div class="pt-actions">
               <button class="primary rounded button prompt-adopt" type="button">采用并保存</button>
               <button class="primary rounded button prompt-discard" type="button">放弃</button>
             </div>
           </div>
         </div>
-      </details>
+        <div class="pt-note supplementary">保存后只影响之后新发起的命题或新生成的分析；判题两个要新建一场考试才能看出变化。导入和生成都先预览、确认后才保存；恢复默认只删除你的自定义模板。</div>
+      </div>
+      {% endfor %}
     </div>
-  </section>
-  {% endfor %}
+  </div>
 </div></div>
 {% include 'partials/authoring_client.html' %}
 <script>
 (function () {
   const post = (data) => authorPost(location.pathname, data);
-  document.querySelectorAll('[data-prompt-kind]').forEach((card) => {
+  const cards = [...document.querySelectorAll('[data-prompt-kind]')];
+  const navs = [...document.querySelectorAll('.pt-item')];
+  const select = (kind) => {
+    const card = cards.find((c) => c.dataset.promptKind === kind) || cards[0];
+    cards.forEach((c) => { c.hidden = c !== card; });
+    navs.forEach((b) => b.classList.toggle('on', b.dataset.kind === card.dataset.promptKind));
+    try { sessionStorage.setItem('pt-active-kind', card.dataset.promptKind); } catch (e) { /* ignore */ }
+  };
+  navs.forEach((b) => b.addEventListener('click', () => select(b.dataset.kind)));
+  let initial = null;
+  try { initial = sessionStorage.getItem('pt-active-kind'); } catch (e) { /* ignore */ }
+  select(initial || cards[0].dataset.promptKind);
+
+  cards.forEach((card) => {
     const kind = card.dataset.promptKind;
     const field = card.querySelector('.prompt-instructions');
     const before = field.value;
@@ -112,7 +148,13 @@
     const diff = card.querySelector('.prompt-diff');
     const changes = card.querySelector('.prompt-changes');
     const adopt = card.querySelector('.prompt-adopt');
+    const tools = card.querySelector('.pt-tools');
     let candidate = null;
+    card.querySelectorAll('.pt-open-tool').forEach((btn) => btn.addEventListener('click', () => {
+      tools.hidden = false;
+      card.querySelector('.pt-tool-import').hidden = btn.dataset.tool !== 'import';
+      card.querySelector('.pt-tool-generate').hidden = btn.dataset.tool !== 'generate';
+    }));
     const showPreview = (instructions, note, problems, warnings) => {
       candidate = instructions;
       changes.textContent = [note, ...(warnings || []), ...(problems || [])].filter(Boolean).join(' | ');

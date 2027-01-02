@@ -9,6 +9,80 @@ import { PERM } from '../model/builtin';
 import * as promptTemplate from '../model/promptTemplate';
 import { Handler } from '../service/server';
 
+
+/** Teacher-facing copy for the /ai-prompts page. Contracts stay in lib/promptTemplates.ts. */
+interface PromptUiCopy {
+    group: string;
+    name: string;
+    tag: string;
+    use: string;
+    effect: string;
+    tips: string[];
+}
+
+const PROMPT_UI_COPY: Record<PromptTemplateKind, PromptUiCopy> = {
+    'authoring.review': {
+        group: 'AI 命题',
+        name: '题面检查 / 改写',
+        tag: '定下「怎么检查题面、怎么规范格式、怎么建议难度和标签」的口径。',
+        use: '出题页「本地检查」、题库「AI 转换外部题包」',
+        effect: '检查建议、建议难度与标签、题面改写前后的对比',
+        tips: [
+            '写清本课程的术语和题面格式要求',
+            '难度按基础 / 简单 / 中等 / 困难四档来说',
+            '缺的信息让 AI 列进「建议」，不要让它瞎猜',
+        ],
+    },
+    'authoring.plan': {
+        group: 'AI 命题',
+        name: '自然语言组卷',
+        tag: '定下「一句话组卷要求怎么变成考试时长、题数、分值和难度」的口径。',
+        use: '组卷页「用 AI 从描述填表」',
+        effect: '一句话变成考试时长、每题分值、难度分布和知识点',
+        tips: [
+            '写清本班常用时长和题数习惯',
+            '难度分布、分值递进可以固定成惯例',
+            '这里只填表单条件，不要让 AI 挑具体题目',
+        ],
+    },
+    'authoring.recommend': {
+        group: 'AI 命题',
+        name: '智能选题',
+        tag: '定下「从候选题里挑一整套、每题理由怎么写」的口径。',
+        use: '「开始 AI 选题」「AI 智能组卷」「AI 换题」',
+        effect: '选了哪几题、每题为什么选、预期算法与用时',
+        tips: [
+            '写清挑题偏好，比如避免与近期考试重复',
+            '要求逐题给预期算法和复杂度',
+            '题序、难度、分值由系统定，模板改不了',
+        ],
+    },
+    'review.rubric': {
+        group: 'AI 判题',
+        name: '评分依据（Rubric）',
+        tag: '定下「每道题的考点、可接受解法和过程质量标准怎么写」的口径。',
+        use: '发布考试后系统自动生成，复核页「查看本卷评分依据」',
+        effect: '复核页里每题共用的评分依据与覆盖理由',
+        tips: [
+            '写清本课程看重的考点和次优解法的处理口径',
+            '边界条件、只蒙对 n=0/1 的解法可以单独从严',
+            '必须保留 {{strictnessGuide}}，宽松 / 适中 / 严格才有效',
+        ],
+    },
+    'review.analysis': {
+        group: 'AI 判题',
+        name: '答卷分析',
+        tag: '定下「怎么看学生代码的方法、错因和过程质量」的口径。',
+        use: '考试结束后系统自动生成，在复核页查看',
+        effect: '复核页的建议补分、错因分类、相关代码行与依据',
+        tips: [
+            '写清错因怎么分类，比如边界条件与格式分开',
+            '拿不准的地方要求写进 uncertainties',
+            '必须保留 {{strictnessGuide}}，且不直接给最终分数',
+        ],
+    },
+};
+
 const GENERATION_SCHEMA = {
     type: 'object',
     properties: {
@@ -42,12 +116,13 @@ class PromptTemplateHandler extends Handler {
                 inputs: contract.inputs,
                 outputs: contract.outputs,
                 constraints: contract.constraints,
+                ui: PROMPT_UI_COPY[def.kind],
                 custom: !!doc,
                 updatedAt: doc?.updatedAt || null,
             };
         });
         this.response.template = 'prompt_templates.html';
-        this.response.body = { items, page_name: 'prompt_templates', configured: isAiConfigured() };
+        this.response.body = { items, groups: ['AI 命题', 'AI 判题'], page_name: 'prompt_templates', configured: isAiConfigured() };
     }
 
     /** Import only validates and returns previews; nothing is persisted until the teacher confirms. */
