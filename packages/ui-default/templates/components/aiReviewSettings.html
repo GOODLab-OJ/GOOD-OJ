@@ -1,16 +1,22 @@
 {% set ai = (tdoc['aiReview'] if tdoc else none) or {} %}
 {% set aiConv = ai['conversionPercent'] or 30 %}
+<style>
+  .ai-review-enable-btn { display:flex; align-items:center; justify-content:center; width:100%; margin:0 0 10px; cursor:pointer; text-align:center }
+  .ai-review-enable-btn input[type=checkbox] { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none }
+  .ai-review-enable-btn.is-on { box-shadow:inset 0 0 0 2px rgba(255,255,255,.75) }
+  .ai-review-enable-btn.is-disabled { opacity:.55; cursor:not-allowed }
+</style>
 <div class="ai-review-settings" data-ai-review-settings>
   <input type="hidden" name="aiReviewForm" value="1">
-  <button type="button" class="button" id="ai-review-toggle" aria-expanded="{% if ai['enabled'] %}true{% else %}false{% endif %}" style="width:100%">AI 辅助判题</button>
+  <button type="button" class="rounded primary button" id="ai-review-toggle" aria-expanded="{% if ai['enabled'] %}true{% else %}false{% endif %}" style="width:100%;margin:0">AI 辅助判题</button>
   <div data-ai-review-body{% if not ai['enabled'] %} hidden{% endif %} style="margin-top:10px">
     <div class="row">
       <div class="columns">
-        <label class="checkbox">
-          <input type="checkbox" name="aiReviewEnabled" value="true"{% if ai['enabled'] %} checked{% endif %}>
-          启用 AI 辅助判题
+        <label class="rounded primary button ai-review-enable-btn" for="ai-review-enabled">
+          <input type="checkbox" id="ai-review-enabled" name="aiReviewEnabled" value="true"{% if ai['enabled'] %} checked{% endif %}>
+          <span data-ai-review-enable-label>启用 AI 辅助判题</span>
         </label>
-        <p class="supplementary">关闭时正常使用沙箱成绩，不产生模型调用。开启后，系统会先生成评分依据，考试结束后分析计分提交。只有教师确认的调整才计入成绩。</p>
+        <p class="supplementary"><span data-ai-review-enable-state>未启用</span>：关闭时正常使用沙箱成绩，不产生模型调用。开启后，系统会先生成评分依据，考试结束后分析计分提交。只有教师确认的调整才计入成绩。</p>
       </div>
     </div>
     <div data-ai-review-extra{% if not ai['enabled'] %} hidden{% endif %}>
@@ -59,6 +65,9 @@
   const extra = root.querySelector('[data-ai-review-extra]');
   const notice = root.querySelector('[data-ai-review-xcpc]');
   const rule = document.querySelector('[name=rule]');
+  const enableBtn = root.querySelector('.ai-review-enable-btn');
+  const enableLabel = root.querySelector('[data-ai-review-enable-label]');
+  const enableState = root.querySelector('[data-ai-review-enable-state]');
   toggle.addEventListener('click', () => {
     body.hidden = !body.hidden;
     toggle.setAttribute('aria-expanded', String(!body.hidden));
@@ -69,6 +78,10 @@
     enabled.disabled = !!unsupported;
     extra.hidden = unsupported || !enabled.checked;
     notice.hidden = !unsupported;
+    enableBtn.classList.toggle('is-on', enabled.checked && !unsupported);
+    enableBtn.classList.toggle('is-disabled', !!unsupported);
+    enableLabel.textContent = enabled.checked && !unsupported ? '已启用 AI 辅助判题（点击关闭）' : '启用 AI 辅助判题';
+    enableState.textContent = enabled.checked && !unsupported ? '已启用' : '未启用';
   }
   enabled.addEventListener('change', sync);
   if (rule) rule.addEventListener('change', sync);

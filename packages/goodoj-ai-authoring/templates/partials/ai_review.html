@@ -6,14 +6,14 @@
     <label>语言<select id="ai-gen-lang" class="select"><option value="py">Python 3</option><option value="cc">C++17</option></select></label>
     <div class="ai-author-buttons">
       <button type="button" class="rounded primary button" id="ai-generate">AI 生成题目</button>
-      <button type="button" class="rounded button" id="ai-refine">AI 完善题目</button>
-      <button type="button" class="rounded button" id="review-run">本地检查</button>
-      <button type="button" class="rounded button" id="ai-show-verify">参考程序与测试用例</button>
+      <button type="button" class="rounded primary button" id="ai-refine">AI 完善题目</button>
+      <button type="button" class="rounded primary button" id="review-run">本地检查</button>
+      <button type="button" class="rounded primary button" id="ai-show-verify">参考程序与测试用例</button>
     </div>
     <label><input type="checkbox" id="review-share"> 同意向 AI 服务发送描述与题面（不含保密题）</label>
     <div id="review-status" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
     <details hidden id="review-preview"><summary>对比题面改动</summary><div id="review-diff" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>建议全文<pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
-    <button hidden type="button" id="review-apply" class="rounded button">采用建议难度和标签</button>
+    <button hidden type="button" id="review-apply" class="rounded primary button">采用建议难度和标签</button>
     {% include 'partials/verify_cases.html' %}
   </div>
 </div>
