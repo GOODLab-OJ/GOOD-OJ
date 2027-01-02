@@ -1,48 +1,52 @@
 {% extends "layout/basic.html" %}
 {% block content %}
 <style>
-.ai-prompt-page .pt-wrap { font-size: 14px; line-height: 1.75; max-width: 1180px; margin: 0 auto; }
+.ai-prompt-page .pt-wrap { font-size: 14px; line-height: 1.75; max-width: 1180px; margin: 0 auto; color: #34404e; }
 .ai-prompt-page .pt-wrap [hidden] { display: none !important; }
-.ai-prompt-page .pt-title { font-size: 20px; font-weight: 600; margin: 0; }
-.ai-prompt-page .pt-sub { font-size: 14px; margin: 8px 0 0; }
+.ai-prompt-page .pt-title { font-size: 20px; font-weight: 600; margin: 0; color: #233449; }
+.ai-prompt-page .pt-sub { font-size: 14px; margin: 8px 0 0; color: #6b7a8c; }
 .ai-prompt-page .pt-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; margin-top: 20px; align-items: start; }
-.ai-prompt-page .pt-list, .ai-prompt-page .pt-detail { background: #fff; border: 1px solid #dfe3e8; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.ai-prompt-page .pt-list, .ai-prompt-page .pt-detail { background: #fff; border: 1px solid #e3e9f0; border-radius: 10px; box-shadow: 0 2px 8px rgba(31,54,88,.06); }
 .ai-prompt-page .pt-list { padding: 14px; }
-.ai-prompt-page .pt-group { font-size: 13px; font-weight: 600; padding: 10px 12px 6px; }
-.ai-prompt-page .pt-item { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 12px 14px; margin: 4px 0; font-size: 16px; font-weight: 500; cursor: pointer; }
+.ai-prompt-page .pt-group { font-size: 13px; font-weight: 600; letter-spacing: .5px; color: #7a8797; padding: 10px 12px 6px; }
+.ai-prompt-page .pt-item { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 12px 14px; margin: 4px 0; font-size: 16px; font-weight: 500; color: #33445a; cursor: pointer; }
 .ai-prompt-page .pt-item:hover { background: rgba(95,159,214,.12); }
-.ai-prompt-page .pt-item.on { background: #5f9fd6; color: #fff; border-color: #5f9fd6; }
+.ai-prompt-page .pt-item.on { background: #5f9fd6; color: #fff; border-color: #5f9fd6; box-shadow: 0 2px 6px rgba(95,159,214,.35); }
 .ai-prompt-page .pt-details { min-width: 0; }
 .ai-prompt-page .pt-detail { padding: 24px 28px; }
 .ai-prompt-page .pt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
-.ai-prompt-page .pt-h2 { font-size: 16px; font-weight: 600; margin: 0; }
-.ai-prompt-page .pt-badge { font-size: 13px; background: rgba(95,159,214,.14); color: #2277ba; padding: 4px 10px; border-radius: 12px; white-space: nowrap; }
-.ai-prompt-page .pt-lead { font-size: 14px; margin: 10px 0 0; }
+.ai-prompt-page .pt-h2 { font-size: 16px; font-weight: 600; margin: 0; color: #233449; }
+.ai-prompt-page .pt-badge { font-size: 13px; font-weight: 500; background: #eaf3fc; color: #2277ba; padding: 4px 10px; border-radius: 12px; white-space: nowrap; }
+.ai-prompt-page .pt-lead { font-size: 14px; margin: 10px 0 0; color: #4a5a6d; }
 .ai-prompt-page .pt-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 18px; }
-.ai-prompt-page .pt-fact { background: #f5f8fb; border: 1px solid #e8edf3; border-radius: 6px; padding: 14px 16px; }
-.ai-prompt-page .pt-fact .k { font-size: 13px; }
-.ai-prompt-page .pt-fact .v { font-size: 14px; margin-top: 6px; }
+.ai-prompt-page .pt-fact { background: #f7fafd; border: 1px solid #e6edf4; border-radius: 8px; padding: 14px 16px; }
+.ai-prompt-page .pt-fact .k { font-size: 13px; font-weight: 500; color: #7a8797; }
+.ai-prompt-page .pt-fact .v { font-size: 14px; font-weight: 500; color: #34404e; margin-top: 6px; }
 .ai-prompt-page .pt-tips-box { margin-top: 14px; }
-.ai-prompt-page .pt-tips { font-size: 14px; margin: 8px 0 0; padding-left: 20px; }
+.ai-prompt-page .pt-tips { font-size: 14px; color: #43536a; margin: 8px 0 0; padding-left: 20px; }
 .ai-prompt-page .pt-tips li { margin: 5px 0; }
-.ai-prompt-page .pt-tech { font-size: 13px; margin-top: 18px; border-top: 1px solid #dfe3e8; padding-top: 14px; line-height: 1.9; }
-.ai-prompt-page .pt-tech summary { width: max-content; cursor: pointer; }
-.ai-prompt-page .pt-tech code { font-size: 13px; }
+.ai-prompt-page .pt-tech { font-size: 13px; color: #6b7a8c; margin-top: 18px; border-top: 1px solid #e8edf3; padding-top: 14px; line-height: 1.9; }
+.ai-prompt-page .pt-tech summary { width: max-content; cursor: pointer; color: #5c6f85; }
+.ai-prompt-page .pt-tech code { font-family: inherit; font-size: 13px; background: #f0f4f8; padding: 1px 5px; border-radius: 4px; }
 .ai-prompt-page .pt-tech ul { margin: 6px 0 0; padding-left: 20px; }
-.ai-prompt-page .pt-label { display: block; font-size: 13px; margin-top: 20px; }
-.ai-prompt-page .prompt-instructions { display: block; width: 100%; margin-top: 8px; padding: 14px 16px; font-family: Consolas, monospace !important; font-size: 14px !important; line-height: 1.85 !important; min-height: 260px; border-radius: 6px; resize: vertical; }
+.ai-prompt-page .pt-label { display: block; font-size: 13px; font-weight: 600; color: #4a5a6d; margin-top: 20px; }
+.ai-prompt-page .prompt-instructions, .ai-prompt-page .pt-tools textarea, .ai-prompt-page .prompt-pref { font-family: inherit !important; font-size: 14px !important; color: #2c3a47; border: 1px solid #d5dde6; border-radius: 8px; background: #fff; }
+.ai-prompt-page .prompt-instructions:focus, .ai-prompt-page .pt-tools textarea:focus, .ai-prompt-page .prompt-pref:focus { border-color: #5f9fd6; box-shadow: 0 0 0 3px rgba(95,159,214,.18); outline: 0; }
+.ai-prompt-page .prompt-instructions { display: block; width: 100%; margin-top: 8px; padding: 16px 18px; line-height: 1.9 !important; min-height: 260px; resize: vertical; }
 .ai-prompt-page .pt-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; font-size: 14px; }
-.ai-prompt-page .pt-actions .button { margin: 0; font-size: 14px; padding: 10px 20px; min-height: 40px; }
+.ai-prompt-page .pt-actions .button { display: inline-flex; align-items: center; justify-content: center; height: 40px; min-height: 40px; padding: 0 20px; margin: 0; font-size: 14px; line-height: 1.3; font-weight: 500; letter-spacing: .2px; border-radius: 20px; transition: background .15s, box-shadow .15s; }
+.ai-prompt-page .pt-actions .button:hover { background: #4b8dc6; box-shadow: 0 2px 6px rgba(75,141,198,.3); }
+.ai-prompt-page .pt-actions .button:focus-visible { box-shadow: 0 0 0 3px rgba(95,159,214,.35); }
 .ai-prompt-page .pt-actions .supplementary { font-size: 13px; }
-.ai-prompt-page .pt-tools { font-size: 14px; margin-top: 18px; padding: 18px 20px; border: 1px solid #dfe3e8; border-radius: 8px; background: #f7f9fc; }
-.ai-prompt-page .pt-tools textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 14px; font-size: 14px !important; line-height: 1.8; min-height: 96px; border-radius: 6px; resize: vertical; }
-.ai-prompt-page .prompt-pref { display: block; width: 100%; margin-top: 8px; padding: 10px 14px; min-height: 40px; font-size: 14px !important; }
+.ai-prompt-page .pt-tools { font-size: 14px; margin-top: 18px; padding: 18px 20px; border: 1px solid #e3e9f0; border-radius: 10px; background: #f9fbfe; }
+.ai-prompt-page .pt-tools textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 14px; line-height: 1.8; min-height: 96px; resize: vertical; }
+.ai-prompt-page .prompt-pref { display: block; width: 100%; margin-top: 8px; padding: 10px 14px; min-height: 40px; }
 .ai-prompt-page .pt-consent-label { display: block; font-size: 13px; margin-top: 12px; }
 .ai-prompt-page .prompt-tool-status { font-size: 13px; line-height: 1.75; margin-top: 12px; }
 .ai-prompt-page .prompt-changes { font-size: 13px; line-height: 1.75; }
-.ai-prompt-page .prompt-diff { max-height: 320px; overflow: auto; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; line-height: 1.75; padding: 14px; border: 1px solid #dfe3e8; border-radius: 6px; background: #fff; }
+.ai-prompt-page .prompt-diff { max-height: 320px; overflow: auto; white-space: pre-wrap; font-family: inherit !important; font-size: 13px; line-height: 1.75; color: #34404e; padding: 14px; border: 1px solid #e3e9f0; border-radius: 8px; background: #fff; }
 .ai-prompt-page .prompt-diff del, .ai-prompt-page .prompt-diff ins { text-decoration: none; display: block; }
-.ai-prompt-page .pt-note { font-size: 13px; margin-top: 16px; line-height: 1.75; }
+.ai-prompt-page .pt-note { font-size: 13px; color: #8a97a6; margin-top: 16px; line-height: 1.75; }
 </style>
 <div class="row ai-prompt-page"><div class="medium-12 columns pt-wrap">
   <h1 class="pt-title">AI 提示词模板</h1>
