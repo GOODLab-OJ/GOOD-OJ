@@ -8,17 +8,12 @@
 </style>
 <div class="ai-review-settings" data-ai-review-settings>
   <input type="hidden" name="aiReviewForm" value="1">
-  <button type="button" class="rounded primary button" id="ai-review-toggle" aria-expanded="{% if ai['enabled'] %}true{% else %}false{% endif %}" style="width:100%;margin:0">AI 辅助判题</button>
-  <div data-ai-review-body{% if not ai['enabled'] %} hidden{% endif %} style="margin-top:10px">
-    <div class="row">
-      <div class="columns">
-        <label class="rounded primary button ai-review-enable-btn" for="ai-review-enabled">
-          <input type="checkbox" id="ai-review-enabled" name="aiReviewEnabled" value="true"{% if ai['enabled'] %} checked{% endif %}>
-          <span data-ai-review-enable-label>启用 AI 辅助判题</span>
-        </label>
-        <p class="supplementary"><span data-ai-review-enable-state>未启用</span>：关闭时正常使用沙箱成绩，不产生模型调用。开启后，系统会先生成评分依据，考试结束后分析计分提交。只有教师确认的调整才计入成绩。</p>
-      </div>
-    </div>
+  <label class="rounded primary button ai-review-enable-btn" for="ai-review-enabled" aria-expanded="{% if ai['enabled'] %}true{% else %}false{% endif %}">
+    <input type="checkbox" id="ai-review-enabled" name="aiReviewEnabled" value="true"{% if ai['enabled'] %} checked{% endif %}>
+    <span data-ai-review-enable-label>启用 AI 辅助判题</span>
+  </label>
+  <p class="supplementary"><span data-ai-review-enable-state>未启用</span>：关闭时正常使用沙箱成绩，不产生模型调用。开启后，系统会先生成评分依据，考试结束后分析计分提交。只有教师确认的调整才计入成绩。</p>
+  <div data-ai-review-body style="margin-top:10px">
     <div data-ai-review-extra{% if not ai['enabled'] %} hidden{% endif %}>
       <div class="row">
         <div class="columns{% if page_name != 'paper_main' %} medium-4{% endif %}">
@@ -59,7 +54,6 @@
 (() => {
   const root = document.querySelector('[data-ai-review-settings]');
   if (!root) return;
-  const toggle = root.querySelector('#ai-review-toggle');
   const body = root.querySelector('[data-ai-review-body]');
   const enabled = root.querySelector('[name=aiReviewEnabled]');
   const extra = root.querySelector('[data-ai-review-extra]');
@@ -68,16 +62,14 @@
   const enableBtn = root.querySelector('.ai-review-enable-btn');
   const enableLabel = root.querySelector('[data-ai-review-enable-label]');
   const enableState = root.querySelector('[data-ai-review-enable-state]');
-  toggle.addEventListener('click', () => {
-    body.hidden = !body.hidden;
-    toggle.setAttribute('aria-expanded', String(!body.hidden));
-  });
   function sync() {
     const unsupported = rule && rule.value === 'acm';
     if (unsupported) enabled.checked = false;
     enabled.disabled = !!unsupported;
+    body.hidden = !enabled.checked && !unsupported;
     extra.hidden = unsupported || !enabled.checked;
     notice.hidden = !unsupported;
+    enableBtn.setAttribute('aria-expanded', String(enabled.checked && !unsupported));
     enableBtn.classList.toggle('is-on', enabled.checked && !unsupported);
     enableBtn.classList.toggle('is-disabled', !!unsupported);
     enableLabel.textContent = enabled.checked && !unsupported ? '已启用 AI 辅助判题（点击关闭）' : '启用 AI 辅助判题';
