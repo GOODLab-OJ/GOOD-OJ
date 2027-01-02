@@ -1,48 +1,48 @@
 {% extends "layout/basic.html" %}
 {% block content %}
 <style>
-.ai-prompt-page .pt-wrap { font-size: 13px; line-height: 1.7; }
+.ai-prompt-page .pt-wrap { font-size: 14px; line-height: 1.75; max-width: 1180px; margin: 0 auto; }
 .ai-prompt-page .pt-wrap [hidden] { display: none !important; }
-.ai-prompt-page .pt-title { font-size: 15px; font-weight: 500; margin: 0; }
-.ai-prompt-page .pt-sub { font-size: 13px; margin: 6px 0 0; }
-.ai-prompt-page .pt-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
-.ai-prompt-page .pt-list, .ai-prompt-page .pt-detail { border: 1px solid rgba(128,128,128,.3); border-radius: 12px; }
-.ai-prompt-page .pt-list { padding: 8px; }
-.ai-prompt-page .pt-group { font-size: 13px; font-weight: 500; padding: 8px 10px 4px; }
-.ai-prompt-page .pt-item { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 9px 10px; margin: 2px 0; font-size: 14px; font-weight: 500; cursor: pointer; }
-.ai-prompt-page .pt-item:hover { background: rgba(128,128,128,.1); }
-.ai-prompt-page .pt-item.on { background: rgba(95,159,214,.14); color: #2277ba; border-color: rgba(95,159,214,.6); }
+.ai-prompt-page .pt-title { font-size: 20px; font-weight: 600; margin: 0; }
+.ai-prompt-page .pt-sub { font-size: 14px; margin: 8px 0 0; }
+.ai-prompt-page .pt-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; margin-top: 20px; align-items: start; }
+.ai-prompt-page .pt-list, .ai-prompt-page .pt-detail { background: #fff; border: 1px solid #dfe3e8; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.ai-prompt-page .pt-list { padding: 14px; }
+.ai-prompt-page .pt-group { font-size: 13px; font-weight: 600; padding: 10px 12px 6px; }
+.ai-prompt-page .pt-item { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 12px 14px; margin: 4px 0; font-size: 16px; font-weight: 500; cursor: pointer; }
+.ai-prompt-page .pt-item:hover { background: rgba(95,159,214,.12); }
+.ai-prompt-page .pt-item.on { background: #5f9fd6; color: #fff; border-color: #5f9fd6; }
 .ai-prompt-page .pt-details { min-width: 0; }
-.ai-prompt-page .pt-detail { padding: 16px 20px; }
-.ai-prompt-page .pt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.ai-prompt-page .pt-h2 { font-size: 14px; font-weight: 500; margin: 0; }
-.ai-prompt-page .pt-badge { font-size: 12px; background: rgba(95,159,214,.14); color: #2277ba; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
-.ai-prompt-page .pt-lead { font-size: 13px; margin: 8px 0 0; }
-.ai-prompt-page .pt-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 14px; }
-.ai-prompt-page .pt-fact { background: rgba(128,128,128,.08); border-radius: 8px; padding: 10px 12px; }
-.ai-prompt-page .pt-fact .k { font-size: 12px; }
-.ai-prompt-page .pt-fact .v { font-size: 13px; margin-top: 4px; }
-.ai-prompt-page .pt-tips-box { margin-top: 10px; }
-.ai-prompt-page .pt-tips { font-size: 13px; margin: 8px 0 0; padding-left: 18px; }
-.ai-prompt-page .pt-tips li { margin: 3px 0; }
-.ai-prompt-page .pt-tech { font-size: 12px; margin-top: 12px; border-top: 1px solid rgba(128,128,128,.3); padding-top: 10px; line-height: 1.9; }
+.ai-prompt-page .pt-detail { padding: 24px 28px; }
+.ai-prompt-page .pt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.ai-prompt-page .pt-h2 { font-size: 16px; font-weight: 600; margin: 0; }
+.ai-prompt-page .pt-badge { font-size: 13px; background: rgba(95,159,214,.14); color: #2277ba; padding: 4px 10px; border-radius: 12px; white-space: nowrap; }
+.ai-prompt-page .pt-lead { font-size: 14px; margin: 10px 0 0; }
+.ai-prompt-page .pt-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 18px; }
+.ai-prompt-page .pt-fact { background: #f5f8fb; border: 1px solid #e8edf3; border-radius: 6px; padding: 14px 16px; }
+.ai-prompt-page .pt-fact .k { font-size: 13px; }
+.ai-prompt-page .pt-fact .v { font-size: 14px; margin-top: 6px; }
+.ai-prompt-page .pt-tips-box { margin-top: 14px; }
+.ai-prompt-page .pt-tips { font-size: 14px; margin: 8px 0 0; padding-left: 20px; }
+.ai-prompt-page .pt-tips li { margin: 5px 0; }
+.ai-prompt-page .pt-tech { font-size: 13px; margin-top: 18px; border-top: 1px solid #dfe3e8; padding-top: 14px; line-height: 1.9; }
 .ai-prompt-page .pt-tech summary { width: max-content; cursor: pointer; }
-.ai-prompt-page .pt-tech code { font-size: 12px; }
+.ai-prompt-page .pt-tech code { font-size: 13px; }
 .ai-prompt-page .pt-tech ul { margin: 6px 0 0; padding-left: 20px; }
-.ai-prompt-page .pt-label { display: block; font-size: 12px; margin-top: 12px; }
-.ai-prompt-page .prompt-instructions { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-family: Consolas, monospace !important; font-size: 13px !important; line-height: 1.7 !important; resize: vertical; }
-.ai-prompt-page .pt-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }
-.ai-prompt-page .pt-actions .button { margin: 0; font-size: 13px; }
-.ai-prompt-page .pt-actions .supplementary { font-size: 12px; }
-.ai-prompt-page .pt-tools { font-size: 13px; margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; background: rgba(128,128,128,.06); }
-.ai-prompt-page .pt-tools textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font-size: 13px; line-height: 1.7; resize: vertical; }
-.ai-prompt-page .prompt-pref { display: block; width: 100%; margin-top: 4px; font-size: 13px; }
-.ai-prompt-page .pt-consent-label { display: block; font-size: 12px; margin-top: 8px; }
-.ai-prompt-page .prompt-tool-status { font-size: 12px; line-height: 1.7; margin-top: 8px; }
-.ai-prompt-page .prompt-changes { font-size: 12px; line-height: 1.7; }
-.ai-prompt-page .prompt-diff { max-height: 260px; overflow: auto; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; line-height: 1.6; padding: 10px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; }
+.ai-prompt-page .pt-label { display: block; font-size: 13px; margin-top: 20px; }
+.ai-prompt-page .prompt-instructions { display: block; width: 100%; margin-top: 8px; padding: 14px 16px; font-family: Consolas, monospace !important; font-size: 14px !important; line-height: 1.85 !important; min-height: 260px; border-radius: 6px; resize: vertical; }
+.ai-prompt-page .pt-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; font-size: 14px; }
+.ai-prompt-page .pt-actions .button { margin: 0; font-size: 14px; padding: 10px 20px; min-height: 40px; }
+.ai-prompt-page .pt-actions .supplementary { font-size: 13px; }
+.ai-prompt-page .pt-tools { font-size: 14px; margin-top: 18px; padding: 18px 20px; border: 1px solid #dfe3e8; border-radius: 8px; background: #f7f9fc; }
+.ai-prompt-page .pt-tools textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 14px; font-size: 14px !important; line-height: 1.8; min-height: 96px; border-radius: 6px; resize: vertical; }
+.ai-prompt-page .prompt-pref { display: block; width: 100%; margin-top: 8px; padding: 10px 14px; min-height: 40px; font-size: 14px !important; }
+.ai-prompt-page .pt-consent-label { display: block; font-size: 13px; margin-top: 12px; }
+.ai-prompt-page .prompt-tool-status { font-size: 13px; line-height: 1.75; margin-top: 12px; }
+.ai-prompt-page .prompt-changes { font-size: 13px; line-height: 1.75; }
+.ai-prompt-page .prompt-diff { max-height: 320px; overflow: auto; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; line-height: 1.75; padding: 14px; border: 1px solid #dfe3e8; border-radius: 6px; background: #fff; }
 .ai-prompt-page .prompt-diff del, .ai-prompt-page .prompt-diff ins { text-decoration: none; display: block; }
-.ai-prompt-page .pt-note { font-size: 12px; margin-top: 10px; line-height: 1.7; }
+.ai-prompt-page .pt-note { font-size: 13px; margin-top: 16px; line-height: 1.75; }
 </style>
 <div class="row ai-prompt-page"><div class="medium-12 columns pt-wrap">
   <h1 class="pt-title">AI 提示词模板</h1>
@@ -80,7 +80,7 @@
         <form method="post">
           <input type="hidden" name="kind" value="{{ item.kind }}">
           <label class="pt-label supplementary">提示词指令</label>
-          <textarea class="textbox prompt-instructions" name="instructions" rows="8" spellcheck="false">{{ item.instructions }}</textarea>
+          <textarea class="textbox prompt-instructions" name="instructions" rows="12" spellcheck="false">{{ item.instructions }}</textarea>
           <div class="pt-actions">
             <button class="primary rounded button" type="submit" name="action" value="save">保存模板</button>
             {% if item.custom %}<button class="primary rounded button" type="submit" name="action" value="reset">恢复默认模板</button>{% endif %}
@@ -91,7 +91,7 @@
         <div class="pt-tools" hidden>
           <div class="pt-tool-import" hidden>
             <label class="pt-label supplementary">粘贴提示词文本，或选择 .txt / .md / .json 文件（.json 可批量带 kind）</label>
-            <textarea class="prompt-import-text" rows="3" spellcheck="false" placeholder="粘贴提示词文本，或选择下方文件"></textarea>
+            <textarea class="prompt-import-text" rows="4" spellcheck="false" placeholder="粘贴提示词文本，或选择下方文件"></textarea>
             <div class="pt-actions">
               <input type="file" class="prompt-import-file" accept=".txt,.md,.json,text/plain,application/json">
               <button class="primary rounded button prompt-import" type="button">校验并预览导入</button>
