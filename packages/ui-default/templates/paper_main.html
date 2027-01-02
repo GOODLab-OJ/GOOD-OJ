@@ -8,7 +8,7 @@
   #paper .paper-modes {display:flex;gap:4px;padding:4px;border-radius:8px;background:#899db51c;margin-bottom:8px}
   #paper .paper-modes button {flex:1;padding:10px 0;line-height:1.4;border-radius:6px;color:inherit;cursor:pointer;background:transparent}
   #paper .paper-modes button[aria-pressed=true] {color:white;background:#2277ba;font-weight:600}
-  #paper #mode-help {margin:6px 0 18px;font-size:14px}
+  #paper #mode-help,#paper #quick-summary {display:none}
   #paper details {margin:12px 0;line-height:1.7;overflow-wrap:anywhere}
   #paper summary {cursor:pointer;color:#247bb6}
   #paper .paper-box {padding:12px 16px;border-radius:8px;background:#4893d00c;border:1px solid #4893d038;margin:16px 0}
@@ -63,8 +63,8 @@
       <div class="section__header"><h1 class="section__title">智能组卷</h1></div>
       <div class="section__body">
         <div class="paper-modes" role="group" aria-label="组卷模式">
-          {% if priorities %}<button data-select="ai" aria-pressed="false">AI 智能组卷</button>{% endif %}
-          <button data-select="random" aria-pressed="false">条件随机组卷</button>
+          {% if priorities %}<button data-select="ai" aria-pressed="false">AI 组卷</button>{% endif %}
+          <button data-select="random" aria-pressed="false">随机组卷</button>
           <button data-select="manual" aria-pressed="false">手动组卷</button>
         </div>
         <p id="mode-help" role="status"></p>
@@ -123,7 +123,7 @@
     <section class="section">
       <div class="section__header"><h2 class="section__title">发布考试</h2></div>
       <div class="section__body">
-        <label>开始时间（浏览器本地时间，留空立即开考）<input class="textbox" id="start" type="datetime-local"></label>
+        <label>开始时间（留空立即开考）<input class="textbox" id="start" type="datetime-local"></label>
         <label>考生 UID 或用户组<input class="textbox" id="audience" placeholder="多个用逗号分隔"></label>
         {% if groups.length %}<p>现有用户组：{{ groups|join('、') }}</p>{% endif %}
         <p>每题取最高正式提交成绩，按分值加权。同分并列，排名仅限负责人及域管理员。</p>
@@ -139,9 +139,9 @@
       <h2>可用题目 · {{ bank.length }}</h2>
       <p>只列出当前域内已评级、有测试点的隐藏普通题。保存试卷会记录选题和分值，发布时会固定题面、附件及测试数据。复用历史试卷时请复核原题是否有变动。</p>
       {% if handler.user.hasPerm(perm.PERM_CREATE_PROBLEM) %}
-        <p><a href="{{ url('problem_create') }}">新建题目与 AI 检查 →</a></p>
+        <p><a href="{{ url('problem_create') }}">新建题目 →</a></p>
 {% if ctx.get('goodojAuthoring') %}
-        <p><a href="{{ url('problem_convert') }}">AI 转换外部题包 →</a></p>
+        <p><a href="{{ url('problem_convert') }}">导入题目 →</a></p>
 {% endif %}
       {% endif %}
       <a href="{{ url('problem_main') }}">题库管理 →</a>

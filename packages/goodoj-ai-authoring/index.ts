@@ -19,10 +19,11 @@ function model(ctx: Context): ModelService {
     return ctx.get('goodojAI');
 }
 
-async function ask(handler: Handler, instructions: string, data: unknown, schema: Record<string, unknown>) {
+async function ask(handler: Handler, instructions: string, data: unknown, schema: Record<string, unknown>,
+        options: { timeoutMs?: number; maxOutputTokens?: number } = {}) {
     requireInput(handler.request.body.share === true, '请确认允许发送数据到外部模型');
     await handler.limitRate('authoring_ai', 60, 10, '{{user}}');
-    return model(handler.ctx).ask(instructions, data, schema);
+    return model(handler.ctx).ask(instructions, data, schema, options);
 }
 
 class TeacherHandler extends Handler {
@@ -68,6 +69,56 @@ class ProblemReviewHandler extends TeacherHandler {
         );
         const analysis = await ask(this, instructions, { title, statement, summary }, reviewSchema);
         this.response.body = { ...analysis, suggestions: [...suggestions, ...analysis.suggestions] };
+    }
+}
+
+
+const AI_GENERATE_INSTRUCTIONS = [
+    '你是算法题目命题助手。根据教师给出的自然语言描述，产出一道可直接录入题库的题目草案。',
+    '题面使用中文 Markdown，包含「题目描述 / 输入格式 / 输出格式 / 样例 / 数据范围」小节，样例给出具体输入与输出；题面控制在 1200 字内。',
+    '严格输出这些字段：title（简洁标题）、statement（完整题面）、tags（1 至 3 个知识点）、level（基础、简单、中等、困难之一）、suggestions（命题与边界检查要点）、inputs（不超过 5 组候选边界输入，纯文本）、reference（与指定语言一致的参考程序源码，控制在 40 行内）。',
+    '不要编造题目未定义的规则，输入输出协议必须自洽；reference 只是给教师核对的草稿，服务端不会执行它。',
+    '不要输出 JSON 之外的内容，不要改动输出字段结构，不要给分或评价学生代码。',
+].join('\n');
+const AI_REFINE_INSTRUCTIONS = [
+    '你是算法题目命题助手。教师已给出题面草稿，请在不改变题目核心与已有数据的前提下完善它。',
+    '补全或修正「题目描述 / 输入格式 / 输出格式 / 样例 / 数据范围」小节，消除不自洽处，明确边界与复杂度量级，并给出更合适的标题、知识点标签与难度；题面控制在 1200 字内。',
+    '严格输出这些字段：title、statement（完善后的完整题面）、tags（1 至 3 个知识点）、level（基础、简单、中等、困难之一）、suggestions（改动说明与仍需人工核验的要点）、inputs（不超过 5 组候选边界输入，纯文本）、reference（与指定语言一致的参考程序源码，控制在 40 行内）。',
+    '补充要求只用于调整风格与侧重点，不得据此凭空新增题面未定义的规则；reference 只是给教师核对的草稿，服务端不会执行它。',
+    '不要输出 JSON 之外的内容，不要改动输出字段结构，不要给分或评价学生代码。',
+].join('\n');
+const stringField = { type: 'string' };
+const stringList = { type: 'array', items: stringField };
+const AI_GENERATE_SCHEMA = {
+    title: stringField, statement: stringField, tags: stringList,
+    level: { type: 'string', enum: levels },
+    suggestions: stringList, inputs: stringList, reference: stringField,
+};
+
+// AI output is only ever written into the teacher's form; reference code is never executed server-side.
+class ProblemAiHandler extends TeacherHandler {
+    async post() {
+        const { action, note = '', lang = 'py', title = '', statement = '' } = this.request.body;
+        requireInput(action === 'generate' || action === 'refine', '未知操作');
+        requireInput(lang === 'py' || lang === 'cc', '语言无效');
+        requireInput(typeof note === 'string' && note.length <= 500, '描述须在 500 字以内');
+        requireInput(action === 'refine' || note.trim(), '请先描述要生成的题目');
+        requireInput(typeof title === 'string' && title.length <= 150, '标题过长');
+        requireInput(typeof statement === 'string' && statement.length <= 20000, '题面过长');
+        const result = await ask(this,
+            action === 'generate' ? AI_GENERATE_INSTRUCTIONS : AI_REFINE_INSTRUCTIONS,
+            { action, note, lang: lang === 'cc' ? 'C++17' : 'Python 3', title, statement },
+            AI_GENERATE_SCHEMA, { timeoutMs: 90000, maxOutputTokens: 8000 });
+        requireInput(typeof result.title === 'string' && result.title.trim() && result.title.length <= 150, '模型未给出有效标题');
+        requireInput(typeof result.statement === 'string' && result.statement.trim() && result.statement.length <= 200000, '模型未给出有效题面');
+        requireInput(Array.isArray(result.tags) && result.tags.length <= 8
+            && result.tags.every((t) => typeof t === 'string' && t.length <= 30), '标签无效');
+        requireInput(Array.isArray(result.suggestions) && result.suggestions.length <= 10
+            && result.suggestions.every((t) => typeof t === 'string' && t.length <= 500), '检查要点无效');
+        requireInput(Array.isArray(result.inputs) && result.inputs.length <= 5
+            && result.inputs.every((x) => typeof x === 'string' && x.length <= 4000), '候选输入无效');
+        requireInput(typeof result.reference === 'string' && result.reference.length <= 20000, '参考程序无效');
+        this.response.body = result;
     }
 }
 
@@ -287,6 +338,7 @@ export async function apply(ctx: Context) {
     ctx.Route('problem_convert', '/problem/convert', ConvertHandler, PERM.PERM_CREATE_PROBLEM);
     ctx.Route('problem_verify_cases', '/problem/verify-cases', VerifyCasesHandler, PERM.PERM_CREATE_PROBLEM);
     ctx.Route('problem_review', '/problem/review', ProblemReviewHandler, PERM.PERM_CREATE_PROBLEM);
+    ctx.Route('problem_ai_generate', '/problem/ai-generate', ProblemAiHandler, PERM.PERM_CREATE_PROBLEM);
     const extension: AuthoringExtension = { priorities, plan, recommend, configured: () => model(ctx).configured() };
     ctx.provide('goodojAuthoring', extension);
 }

@@ -1,31 +1,115 @@
 {% include 'partials/authoring_client.html' %}
 <div class="section side">
-  <div class="section__header"><h2 class="section__title">命题检查</h2></div>
+  <div class="section__header"><h2 class="section__title">AI 出题</h2></div>
   <div class="section__body">
-    <p>本地检查题面结构。AI 可建议难度、标签及边界输入，不自动改变判题数据。</p>
-    <label><input type="checkbox" id="review-share"> 允许向 AI 服务发送标题、题面和用例统计摘要（仅非保密题）</label>
-    <button type="button" class="rounded primary button" id="review-run">检查题目</button>
+    <label>题目描述<textarea id="ai-gen-note" class="textbox" rows="3" maxlength="500" placeholder="出一道中等难度的动态规划题，涉及区间与前缀和"></textarea></label>
+    <label>语言<select id="ai-gen-lang" class="select"><option value="py">Python 3</option><option value="cc">C++17</option></select></label>
+    <div class="ai-author-buttons">
+      <button type="button" class="rounded primary button" id="ai-generate">AI 生成题目</button>
+      <button type="button" class="rounded button" id="ai-refine">AI 完善题目</button>
+      <button type="button" class="rounded button" id="review-run">本地检查</button>
+      <button type="button" class="rounded button" id="ai-show-verify">参考程序与测试用例</button>
+    </div>
+    <label><input type="checkbox" id="review-share"> 同意向 AI 服务发送描述与题面（不含保密题）</label>
     <div id="review-status" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
     <details hidden id="review-preview"><summary>对比题面改动</summary><div id="review-diff" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>建议全文<pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
     <button hidden type="button" id="review-apply" class="rounded button">采用建议难度和标签</button>
     {% include 'partials/verify_cases.html' %}
   </div>
 </div>
-
+<style>
+  .ai-author-buttons { display:grid; gap:8px; margin:12px 0 }
+  .ai-author-buttons .button { margin:0; width:100% }
+</style>
 <script>
 (() => {
   const el = id => document.getElementById(id);
   const field = name => document.querySelector('[name="'+name+'"]');
   const apply = el('review-apply'), status = el('review-status');
   apply.style.display = 'none';
+  const rawStatement = () => field('content') ? field('content').value : '';
+  const statementText = () => {
+    const raw = rawStatement();
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map(e => e.content || '').join('\n');
+    } catch {}
+    return raw;
+  };
+  const setField = (name, value) => {
+    const f = field(name);
+    if (!f) return;
+    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f), 'value')?.set;
+    if (setter) setter.call(f, String(value)); else f.value = String(value);
+    f.dispatchEvent(new Event('input', { bubbles:true }));
+    f.dispatchEvent(new Event('change', { bubbles:true }));
+  };
+  const setStatement = (text) => {
+    const raw = rawStatement();
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const copy = parsed.map(x => ({ ...x }));
+        const target = copy.find(x => 'content' in x) || copy[0];
+        if (target) target.content = text;
+        setField('content', JSON.stringify(copy));
+        return;
+      }
+    } catch {}
+    setField('content', text);
+  };
+  const fillDraft = (r) => {
+    const before = statementText();
+    if (r.title) setField('title', r.title);
+    if (r.statement) setStatement(r.statement);
+    if (r.tags && r.tags.length) setField('tag', r.tags.join(', '));
+    if (r.level) {
+      const band = [2, 4, 6, 9][['基础','简单','中等','困难'].indexOf(r.level)];
+      if (band) setField('difficulty', band);
+    }
+    if (r.reference) {
+      el('verify-code').value = r.reference;
+      el('verify-lang').value = el('ai-gen-lang').value;
+      el('verify-code').dispatchEvent(new Event('input', { bubbles:true }));
+    }
+    if (r.inputs && r.inputs.length) {
+      const box = el('verify-inputs');
+      if (!box.value.trim()) {
+        box.value = r.inputs.slice(0, 5).join('\n---\n');
+        box.dispatchEvent(new Event('input', { bubbles:true }));
+      }
+    }
+    authorDiff(el('review-diff'), before, r.statement || before);
+    el('review-preview').hidden = false;
+    el('review-preview').open = true;
+    el('review-preview').querySelector('pre').textContent = r.statement || before;
+    status.textContent = (r.suggestions || []).join('\n') + '\n已填入题面、标签、难度与参考程序草稿，请核对后保存；参考程序不会自动运行。';
+    apply.style.display = 'none';
+  };
+  const draft = (action, status) => authorPost("{{ url('problem_ai_generate') }}", {
+    action,
+    note: el('ai-gen-note').value.trim(),
+    lang: el('ai-gen-lang').value,
+    title: field('title') ? field('title').value : '',
+    statement: statementText(),
+    share: el('review-share').checked,
+  });
+  authorTask(el('ai-generate'), status, async () => {
+    el('review-preview').hidden = true;
+    fillDraft(await draft('generate'));
+  });
+  authorTask(el('ai-refine'), status, async () => {
+    el('review-preview').hidden = true;
+    fillDraft(await draft('refine'));
+  });
+  el('ai-show-verify').onclick = () => {
+    el('verify-panel').open = true;
+    el('verify-panel').scrollIntoView({ block:'center' });
+  };
   authorTask(el('review-run'), status, async () => {
     apply.style.display = 'none';
-    el('review-preview').hidden=true;
-    let statement = field('content').value;
-    try {
-      const entries = JSON.parse(statement);
-      if (Array.isArray(entries)) statement = entries.map(e => e.content || '').join('\n');
-    } catch {}
+    el('review-preview').hidden = true;
+    const statement = statementText();
     const r = await authorPost("{{ url('problem_review') }}", {
       problemId:{{ pdoc.docId if pdoc else 0 }}, title: field('title').value, statement, share: el('review-share').checked,
     });
@@ -34,9 +118,9 @@
     suggestInputs(r.inputs);
     status.textContent += '\n建议：' + r.level + ' · ' + r.tags.join('、') +
       '\n候选输入（需自行核验）\n' + r.inputs.join('\n—\n');
-    authorDiff(el('review-diff'),statement,r.statement);
-    el('review-preview').hidden=false;
-    el('review-preview').querySelector('pre').textContent=r.statement;
+    authorDiff(el('review-diff'), statement, r.statement);
+    el('review-preview').hidden = false;
+    el('review-preview').querySelector('pre').textContent = r.statement;
     apply.hidden = false;
     apply.style.display = '';
     apply.onclick = () => {

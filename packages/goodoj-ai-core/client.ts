@@ -18,7 +18,7 @@ function validField(value: unknown, spec: FieldSpec): boolean {
 }
 
 /** Use the same server-side model configuration as AI review (`~/.hydro/ai.env`). */
-export async function ask(instructions: string, data: unknown, properties: Record<string, unknown>) {
+export async function ask(instructions: string, data: unknown, properties: Record<string, unknown>, options: { timeoutMs?: number; maxOutputTokens?: number } = {}) {
     requireInput(isAiConfigured(), '尚未配置 DEEPSEEK_API_KEY，请写入 ~/.hydro/ai.env，可先使用本地模式');
     const input = JSON.stringify(data);
     requireInput(input.length <= 30000, '内容过长，请缩短题面或筛选题目');
@@ -34,8 +34,8 @@ export async function ask(instructions: string, data: unknown, properties: Recor
                 additionalProperties: false,
             },
             schemaName: 'authoring',
-            timeoutMs: 60000,
-            maxOutputTokens: 4800,
+            timeoutMs: options.timeoutMs ?? 60000,
+            maxOutputTokens: options.maxOutputTokens ?? 4800,
             maxInputChars: 30000,
         });
         value = result.value;
